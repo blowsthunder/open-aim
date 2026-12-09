@@ -39,7 +39,14 @@ it (8 m in all), a figure from a third-party guide. If you measure something els
 3. Add the bots that will push or hold (a **Peek** or **Cross** bot coming through where your cage will be), and
    give them a rank under **Shoots back**.
 4. Add a **Smoke**, click where the cage goes, then in its panel pick **Cypher cage** under **Whose smoke**.
-5. **Pops at**: the second after the round starts when the cage activates (0 = right away).
+5. **Activates**:
+   - **At a set time**: it pops on its own at **Pops at** (seconds after the round starts, 0 = right away).
+   - **Press F on it**: the cage is placed before the round and stays off (it blocks nothing). In the round you
+     see it as a small hexagonal marker with a ring at its activation point. Aim at it (the ring turns white on
+     the cage that will pop) and press your Use key (F by default, it follows your keybind). Each press activates
+     one cage, the one closest to your crosshair, and its 0.75 s / 6 s / 0.5 s timeline starts at that moment.
+     A cage counts as aimed at within 8 degrees of the crosshair or 1 m of your line of sight, up to 80 m away
+     (`AIM_DEG`, `AIM_NEAR`, `AIM_RANGE` in `cypher-cage.mjs`). Each cage can be activated once per round.
 6. **Height off the floor**: where the cage is activated. Because the wall goes 4 m up **and** 4 m down from
    there, a cage on the floor (0 m) has no gap at all. Raise it above 4 m to open a gap under it: at 4.5 m the
    gap is 0.5 m, enough to see feet. In 3D, drag the white dot on top of the cage up or down. The real spots are
@@ -59,7 +66,8 @@ Tips:
 ## Files
 
 - `app/site/local/cypher-cage.mjs`: numbers, the sight test and the drawing.
-- `tools/patch-cypher-cage.cjs`: wires it into the game files (`CnrSARj_.js`, `D_iGclxB.js`, both copies).
+- `tools/patch-cypher-cage.cjs`: wires it into the game files, including the F activation (Use key, aiming,
+  checkpoint rollback) (`CnrSARj_.js`, `D_iGclxB.js`, both copies).
   Run `node tools/patch-cypher-cage.cjs` again after replacing those game files (safe to run twice).
 - `app/studio/drill.js`, `studio.js`, `view3d.js`: the Studio side (the Cypher cage choice, 2D and 3D drawing,
   panel help).

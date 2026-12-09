@@ -53,3 +53,49 @@ for (const dir of DIRS) {
   fs.writeFileSync(file, s.replace(LIST_FROM, LIST_TO));
   console.log(`${dir}/D_iGclxB.js: patched`);
 }
+
+// ---- cypher-cage-use-v1 (9 Dec 2026): cages placed before the round, activated with F while looking at them ----
+//  9. import the activation helpers
+// 10. SP: keep each smoke's prop id and trigger
+// 11. right after SP: F cages start dormant (aimCageArm)
+// 12. requestUse (the use key, F by default): also accepted while a dormant cage is left
+// 13. step: on a use press, activate the dormant cage you aim at (before drops / ropes get the press)
+// 14. restoreState (checkpoint rollback): cages activated after the restored tick are dormant again
+// 15. D_iGclxB.js scene checker: smoke props may have trigger "use"
+const MARK2 = "/* cypher-cage-use-v1 */";
+const EDITS2 = [
+  ["import {CAGE_SPEC as aimCageSpec,cageBlocks as aimCageBlocks,withCages as aimWithCages} from '/local/cypher-cage.mjs';",
+    MARK2 + "import {CAGE_SPEC as aimCageSpec,cageBlocks as aimCageBlocks,withCages as aimWithCages,cageArm as aimCageArm,cageUse as aimCageUse,cageRewind as aimCageRewind} from '/local/cypher-cage.mjs';"],
+  ["return{x:g.position.x,y:g.position.y+D.lift,z:g.position.z,castTick:w",
+    "return{id:g.id,trigger:g.trigger,x:g.position.x,y:g.position.y+D.lift,z:g.position.z,castTick:w"],
+  ["__aimCageOn=W.some(s=>s.spec.cage);",
+    "__aimCageOn=W.some(s=>s.spec.cage),__aimCageArmed=aimCageArm(W);"],
+  ["requestUse(){return l.length===0&&JA.length===0||_()?!1:(VA=!0,!0)}",
+    "requestUse(){if(__aimCageOn&&!_()&&W.some(s=>s.dormant===1&&s.bornTick===1/0))return VA=!0,!0;return l.length===0&&JA.length===0||_()?!1:(VA=!0,!0)}"],
+  ["b=q!==null&&(n.twPhase??0)===yg,wA=VA&&JA.length>0",
+    "b=q!==null&&(n.twPhase??0)===yg,__aimCageHit=VA&&__aimCageOn&&!b&&aimCageUse(W,OA(n,a),n.yaw,n.pitch,U,AA)&&(VA=!1,!0),wA=VA&&JA.length>0"],
+  ["U=G.tick,MD=G.nextActorId",
+    "U=G.tick,aimCageRewind(W,G.tick),MD=G.nextActorId"],
+];
+const CHECK2 = [
+  ['Tt=new Set(["kind","id","name","position","agent","at","team","life"])',
+    'Tt=new Set(["kind","id","name","position","agent","at","team","life","trigger"/* cypher-cage-use-v1 */])'],
+  [',Object.keys(t).some(s=>!Tt.has(s))&&n("Not a valid scene file")}',
+    ',t.trigger!==void 0&&(t.trigger!=="use"||t.agent!=="cypher")&&n("Not a valid scene file"),Object.keys(t).some(s=>!Tt.has(s))&&n("Not a valid scene file")}'],
+];
+function apply(file, mark, edits) {
+  let s = fs.readFileSync(file, "utf8");
+  const name = path.relative(ROOT, file);
+  if (s.includes(mark)) { console.log(`${name}: use-v1 already patched`); return; }
+  for (const [from, to] of edits) {
+    const n = s.split(from).length - 1;
+    if (n !== 1) throw new Error(`${name}: found ${n} times instead of once: ${from.slice(0, 60)}`);
+    s = s.replace(from, () => to);
+  }
+  fs.writeFileSync(file, s);
+  console.log(`${name}: use-v1 patched`);
+}
+for (const dir of DIRS) {
+  apply(path.join(ROOT, dir, "CnrSARj_.js"), MARK2, EDITS2);
+  apply(path.join(ROOT, dir, "D_iGclxB.js"), "cypher-cage-use-v1", CHECK2);
+}

@@ -57,6 +57,62 @@ export function cageBlocks(spec, t, cx, cy, cz, from, to) {
   return false;
 }
 
+// ---- Activated with F (cypher-cage-use-v1) ----
+// A cage with trigger "use" is placed before the round and stays dormant (blocks nothing) until you look at it and
+// press the use key (F by default). Each press activates the one cage you aim at best; its 0.75 s / 6 s / 0.5 s
+// timeline starts on that tick. A cage counts as aimed at when it is within AIM_DEG of the crosshair, or within
+// AIM_NEAR metres of the line you look along (so far cages are not too small a target), and at most AIM_RANGE away.
+export const AIM_DEG = 8, AIM_NEAR = 1, AIM_RANGE = 80;
+// Seconds each F cage was activated, by prop id. Written by the simulation and read by the renderer; both run on
+// the same thread (the worker in Worker mode, the page otherwise).
+const active = () => (globalThis.__aimCageActive ??= new Map());
+
+// Look direction from yaw / pitch, the game's convention (fC in CnrSARj_.js).
+function look(yaw, pitch) {
+  const c = Math.cos(pitch);
+  return { x: -Math.sin(yaw) * c, y: Math.sin(pitch), z: -Math.cos(yaw) * c };
+}
+// How well the crosshair points at p from eye: a score (larger is better), or -Infinity when it doesn't.
+export function aimScore(eye, dir, p) {
+  const dx = p.x - eye.x, dy = p.y - eye.y, dz = p.z - eye.z, d = Math.hypot(dx, dy, dz);
+  if (d < 1e-6 || d > AIM_RANGE) return -Infinity;
+  const along = dx * dir.x + dy * dir.y + dz * dir.z;
+  if (along <= 0) return -Infinity;
+  const cos = along / d, off = Math.sqrt(Math.max(0, d * d - along * along));
+  return cos >= Math.cos(AIM_DEG * Math.PI / 180) || off <= AIM_NEAR ? cos : -Infinity;
+}
+
+// Simulation: right after SP() builds the scene smokes. F cages start dormant (never born).
+export function cageArm(smokes) {
+  for (const s of smokes) {
+    if (!s.spec?.cage || s.trigger !== 'use') continue;
+    s.dormant = 1; s.castTick = s.bornTick = Infinity;
+    active().delete(s.id);
+  }
+}
+// Simulation: the use key was pressed on this tick. Activates the dormant cage the player aims at best.
+export function cageUse(smokes, eye, yaw, pitch, tick, dt) {
+  const dir = look(yaw, pitch);
+  let best = null, score = -Infinity;
+  for (const s of smokes) {
+    if (s.dormant !== 1 || s.bornTick !== Infinity) continue;
+    const k = aimScore(eye, dir, s);
+    if (k > score) { score = k; best = s; }
+  }
+  if (!best) return false;
+  best.castTick = best.bornTick = tick;
+  active().set(best.id, tick * dt);
+  return true;
+}
+// Simulation: a checkpoint was restored to this tick. Cages activated after it are dormant again.
+export function cageRewind(smokes, tick) {
+  for (const s of smokes) {
+    if (s.dormant !== 1 || s.bornTick === Infinity || s.bornTick <= tick) continue;
+    s.castTick = s.bornTick = Infinity;
+    active().delete(s.id);
+  }
+}
+
 // ---- Drawing ----
 // An original look (no game assets): a pale grey-white wall, solid so what you see is exactly what blocks sight,
 // with slow moving vertical streaks, a brighter rim at the top and bottom edges and a darker inside face.
@@ -105,6 +161,9 @@ export function withCages(native, props, spec) {
   const scene = new T.Scene();
   const geometry = new T.CylinderGeometry(1, 1, 1, 96, 1, true); // unit, open-ended; scaled per frame
   geometry.translate(0, .5, 0); // base at y 0 so scale.y is the height
+  const markerBase = new T.CylinderGeometry(.2, .24, .08, 6); // dormant F cage
+  const markerRing = new T.TorusGeometry(.34, .025, 8, 40).rotateX(Math.PI / 2);
+  const markerBaseMat = new T.MeshBasicMaterial({ color: 0x2a3440, toneMapped: false });
   let time = 0, warmed = false;
   const cages = nodes.map((node) => {
     const material = new T.ShaderMaterial({
@@ -115,12 +174,37 @@ export function withCages(native, props, spec) {
     mesh.frustumCulled = false; mesh.visible = false; mesh.name = 'cypher-cage:' + node.id;
     scene.add(mesh);
     const s = spec(node) ?? CAGE_SPEC;
-    return { node, mesh, material, spec: s, cy: node.position.y + (s.lift ?? 0) };
+    const cage = { node, mesh, material, spec: s, cy: node.position.y + (s.lift ?? 0), marker: null };
+    if (node.trigger === 'use') { // cypher-cage-use-v1: the dormant cage, a small device you aim at and press F
+      const marker = new T.Group();
+      marker.add(new T.Mesh(markerBase, markerBaseMat), new T.Mesh(markerRing, cage.ringMat = new T.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })));
+      marker.position.set(node.position.x, cage.cy, node.position.z);
+      marker.frustumCulled = false; marker.visible = false; marker.name = 'cypher-cage-dormant:' + node.id;
+      scene.add(marker);
+      cage.marker = marker;
+    }
+    return cage;
   });
-  const update = () => {
+  // cypher-cage-use-v1: dormant cages show as a hexagonal puck with a glowing ring at the activation point; the ring
+  // turns white on the cage F would activate (same aim test as the simulation).
+  const update = (camera) => {
     let any = false;
+    const e = camera?.matrixWorld?.elements;
+    const eye = e ? { x: e[12], y: e[13], z: e[14] } : null, dir = e ? { x: -e[8], y: -e[9], z: -e[10] } : null;
+    let aimed = null, aimedScore = -Infinity;
     for (const c of cages) {
-      const band = cageBand(c.spec, time - c.node.at - (c.spec.delay ?? 0), c.cy);
+      const activatedAt = c.marker ? globalThis.__aimCageActive?.get(c.node.id) : undefined;
+      const start = c.marker ? (activatedAt ?? Infinity) : c.node.at + (c.spec.delay ?? 0);
+      if (c.marker) {
+        c.marker.visible = activatedAt === undefined;
+        if (c.marker.visible) {
+          any = true;
+          c.ringMat.color.setHex(0x9fdcff); c.ringMat.opacity = .55 + .25 * Math.sin(time * 4);
+          const k = eye ? aimScore(eye, dir, { x: c.node.position.x, y: c.cy, z: c.node.position.z }) : -Infinity;
+          if (k > aimedScore) { aimedScore = k; aimed = c; }
+        }
+      }
+      const band = cageBand(c.spec, time - start, c.cy);
       c.mesh.visible = !!band;
       if (!band) continue;
       any = true;
@@ -130,10 +214,11 @@ export function withCages(native, props, spec) {
       c.material.uniforms.uTime.value = time;
       c.material.uniforms.uHeight.value = height;
     }
+    if (aimed) { aimed.ringMat.color.setHex(0xffffff); aimed.ringMat.opacity = 1; }
     return any;
   };
   const draw = (renderer, camera) => {
-    if (!update()) return;
+    if (!update(camera)) return;
     const clear = renderer.autoClear;
     renderer.autoClear = false;
     try { renderer.render(scene, camera); } finally { renderer.autoClear = clear; }
@@ -148,11 +233,11 @@ export function withCages(native, props, spec) {
     },
     setTime(t) { time = t; native?.setTime?.(t); },
     render(renderer, camera) { native?.render?.(renderer, camera); draw(renderer, camera); },
-    reset() { native?.reset?.(); for (const c of cages) c.mesh.visible = false; },
+    reset() { native?.reset?.(); for (const c of cages) { c.mesh.visible = false; if (c.marker) c.marker.visible = false; } },
     dispose() {
       native?.dispose?.();
-      for (const c of cages) c.material.dispose();
-      geometry.dispose(); scene.clear();
+      for (const c of cages) { c.material.dispose(); c.ringMat?.dispose(); }
+      geometry.dispose(); markerBase.dispose(); markerRing.dispose(); markerBaseMat.dispose(); scene.clear();
     },
   };
 }

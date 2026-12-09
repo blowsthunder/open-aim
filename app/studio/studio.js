@@ -4679,7 +4679,10 @@ function smokePanel(s) {
     ...head("smoke", "ic-gear", itemName(S.drill, s), "A smoke that blocks sight (not bullets)."),
     h("div", { class: "group" },
       field("Whose smoke", agentGrid(SMOKE_AGENTS, s.agent, (v) => edit(mod((it) => (it.agent = v))))),
-      field("Pops at", stopSlider(SMOKE_STOPS, s.at || 0, clock, (dd, v) => mod((it) => (it.at = v))(dd)), "Time after the round starts, up to 30 min (fine steps in the first minute)."),
+      // cypher-cage-use-v1: a cage can wait, placed before the round, until you look at it and press F.
+      ...(smokeSpec(s).cage ? [field("Activates", seg([["time", "At a set time"], ["use", "Press F on it"]], s.trigger === "use" ? "use" : "time", (v) => edit(mod((it) => { if (v === "use") it.trigger = "use"; else delete it.trigger; }))),
+        s.trigger === "use" ? "Placed before the round and off until you aim at its marker and press your Use key (F by default). Each press activates the cage you aim at." : "Pops on its own at the time below.")] : []),
+      ...(smokeSpec(s).cage && s.trigger === "use" ? [] : [field("Pops at", stopSlider(SMOKE_STOPS, s.at || 0, clock, (dd, v) => mod((it) => (it.at = v))(dd)), "Time after the round starts, up to 30 min (fine steps in the first minute).")]),
       field("Height off the floor", slider(0, 30, 0.1, s.height || 0, (v) => (v ? `${v.toFixed(1)} m` : "On the floor"), (dd, v) => mod((it) => (it.height = v))(dd)),
         smokeSpec(s).cage
           ? `Where the cage is activated. Its wall goes ${smokeSpec(s).halfHeight} m up AND ${smokeSpec(s).halfHeight} m down from there (${(smokeSpec(s).radius * 2).toFixed(2)} m across, open top and bottom). Raise it above ${smokeSpec(s).halfHeight} m for a gap under it: bots then see you if your head, chest or legs show. In 3D, drag the white dot on top up or down.`

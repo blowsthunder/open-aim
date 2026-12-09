@@ -2131,7 +2131,8 @@ function compileDrill(drill, floorAt) {
     } else if (item.kind === "smoke") {
       // A raised smoke is just placed higher; a set life replaces the agent's (game patch aim-smoke-life in CnrSARj_.js).
       const lift = Math.max(0, Math.min(30, item.height || 0)), life = Math.max(0, Math.min(1800, item.life || 0)); // studio-30min
-      (doc.props ||= []).push({ kind: "smoke", id: `smoke-${n}`, position: pos(item.x, ground(item.x, item.z, item.y) + lift, item.z), agent: SMOKE_AGENTS.some(([k]) => k === item.agent) ? item.agent : "omen", at: Math.max(0, item.at || 0), ...(life > 0 ? { life: r2(life) } : {}) });
+      (doc.props ||= []).push({ kind: "smoke", id: `smoke-${n}`, position: pos(item.x, ground(item.x, item.z, item.y) + lift, item.z), agent: SMOKE_AGENTS.some(([k]) => k === item.agent) ? item.agent : "omen", at: Math.max(0, item.at || 0), ...(life > 0 ? { life: r2(life) } : {}),
+        ...(item.agent === "cypher" && item.trigger === "use" ? { trigger: "use" } : {}) }); // cypher-cage-use-v1: activated with F
     } else if (item.kind === "targets") {
       const id = `actor-${n}`;
       doc.actors.push(targetTemplate(item, drill, id));

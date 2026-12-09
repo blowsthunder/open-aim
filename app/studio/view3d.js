@@ -484,7 +484,7 @@ export function createView3D(container, { redraw = () => {} } = {}) {
         if (lift > 0 && cy - half > y) polyline([{ x: it.x, y: y + 0.02, z: it.z }, { x: it.x, y: cy - half, z: it.z }], 0xa974ff, true);
         // Height: a white dot on top, dragged straight up or down.
         if (isSel) arrowHandle(it.x, cy + half + 0.2, it.z, { x: 0, y: 1, z: 0 }, 0xffffff, { type: 'transform', id: it.id, action: 'resize', dimension: 'height', sign: 1, origin: { x: it.x, y: cy + half + 0.2, z: it.z }, axis: { x: 0, y: 1, z: 0 } }, 1.2);
-        labelList.push({ moveWith: it.id, text: h.label(it) + (lift ? ` · ${lift.toFixed(1)} m up` : ""), pos: new THREE.Vector3(it.x, cy + half + 0.7, it.z), strong: isSel });
+        labelList.push({ moveWith: it.id, text: h.label(it) + (lift ? ` · ${lift.toFixed(1)} m up` : "") + (spec.cage && it.trigger === "use" ? " (F)" : ""), pos: new THREE.Vector3(it.x, cy + half + 0.7, it.z), strong: isSel });
         for (let i = n0; i < things.children.length; i++) things.children[i].userData.moveWith = it.id; // smoke-drag-v1: moved as one while dragging
       } else if (it.kind === "targets") {
         const y = Y(it.x, it.z, it.y) + (it.lift ?? 1.6);
