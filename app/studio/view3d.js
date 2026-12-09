@@ -474,13 +474,17 @@ export function createView3D(container, { redraw = () => {} } = {}) {
       } else if (it.kind === "smoke") {
         // The ball the game blocks sight with: its radius around the cloud's middle (floor + height + the agent's lift).
         const y = Y(it.x, it.z, it.y), spec = h.smokeSpec(it), lift = it.height || 0, cy = y + lift + spec.lift, n0 = things.children.length;
-        const s = pickable(new THREE.Mesh(sharedGeometry('smoke:' + spec.radius, () => new THREE.SphereGeometry(spec.radius, 24, 16)), glow(0xa974ff, isSel ? 0.3 : 0.18)), { type: "item", id: it.id });
+        // cypher-cage-v1: a Cyber Cage is an open-ended cylinder, halfHeight above and below the point it is placed at.
+        const half = spec.cage ? spec.halfHeight : spec.radius;
+        const s = spec.cage
+          ? pickable(new THREE.Mesh(sharedGeometry('cage:' + spec.radius + ':' + half, () => new THREE.CylinderGeometry(spec.radius, spec.radius, half * 2, 48, 1, true)), glow(0xd8e4ee, isSel ? 0.45 : 0.3)), { type: "item", id: it.id })
+          : pickable(new THREE.Mesh(sharedGeometry('smoke:' + spec.radius, () => new THREE.SphereGeometry(spec.radius, 24, 16)), glow(0xa974ff, isSel ? 0.3 : 0.18)), { type: "item", id: it.id });
         s.position.set(it.x, cy, it.z);
         things.add(s);
-        if (lift > 0) polyline([{ x: it.x, y: y + 0.02, z: it.z }, { x: it.x, y: cy - spec.radius, z: it.z }], 0xa974ff, true);
+        if (lift > 0 && cy - half > y) polyline([{ x: it.x, y: y + 0.02, z: it.z }, { x: it.x, y: cy - half, z: it.z }], 0xa974ff, true);
         // Height: a white dot on top, dragged straight up or down.
-        if (isSel) arrowHandle(it.x, cy + spec.radius + 0.2, it.z, { x: 0, y: 1, z: 0 }, 0xffffff, { type: 'transform', id: it.id, action: 'resize', dimension: 'height', sign: 1, origin: { x: it.x, y: cy + spec.radius + 0.2, z: it.z }, axis: { x: 0, y: 1, z: 0 } }, 1.2);
-        labelList.push({ moveWith: it.id, text: h.label(it) + (lift ? ` · ${lift.toFixed(1)} m up` : ""), pos: new THREE.Vector3(it.x, cy + spec.radius + 0.7, it.z), strong: isSel });
+        if (isSel) arrowHandle(it.x, cy + half + 0.2, it.z, { x: 0, y: 1, z: 0 }, 0xffffff, { type: 'transform', id: it.id, action: 'resize', dimension: 'height', sign: 1, origin: { x: it.x, y: cy + half + 0.2, z: it.z }, axis: { x: 0, y: 1, z: 0 } }, 1.2);
+        labelList.push({ moveWith: it.id, text: h.label(it) + (lift ? ` · ${lift.toFixed(1)} m up` : ""), pos: new THREE.Vector3(it.x, cy + half + 0.7, it.z), strong: isSel });
         for (let i = n0; i < things.children.length; i++) things.children[i].userData.moveWith = it.id; // smoke-drag-v1: moved as one while dragging
       } else if (it.kind === "targets") {
         const y = Y(it.x, it.z, it.y) + (it.lift ?? 1.6);

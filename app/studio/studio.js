@@ -1743,8 +1743,10 @@ function paint(t) {
     ctx.fillStyle = "rgba(169,116,255,.22)";
     ctx.strokeStyle = it.id === sel ? "#fff" : "rgba(169,116,255,.8)";
     ctx.lineWidth = it.id === sel ? 2 : 1.2;
-    ctx.beginPath(); ctx.arc(...pt(it.x, it.z), 4.5 * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    label(it, it, 4.5 * k + 6, it.id === sel);
+    const r = smokeSpec(it).cage ? smokeSpec(it).radius : 4.5; // cypher-cage-v1: the cage's real radius
+    if (smokeSpec(it).cage) { ctx.fillStyle = "rgba(216,228,238,.12)"; ctx.strokeStyle = it.id === sel ? "#fff" : "rgba(216,228,238,.9)"; ctx.lineWidth = it.id === sel ? 3 : 2.2; }
+    ctx.beginPath(); ctx.arc(...pt(it.x, it.z), r * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    label(it, it, r * k + 6, it.id === sel);
   }
 
   // Structures, lowest first so raised floors draw over the ground pieces
@@ -4679,7 +4681,9 @@ function smokePanel(s) {
       field("Whose smoke", agentGrid(SMOKE_AGENTS, s.agent, (v) => edit(mod((it) => (it.agent = v))))),
       field("Pops at", stopSlider(SMOKE_STOPS, s.at || 0, clock, (dd, v) => mod((it) => (it.at = v))(dd)), "Time after the round starts, up to 30 min (fine steps in the first minute)."),
       field("Height off the floor", slider(0, 30, 0.1, s.height || 0, (v) => (v ? `${v.toFixed(1)} m` : "On the floor"), (dd, v) => mod((it) => (it.height = v))(dd)),
-        `Raise it for a one-way: you see feet under it and they can't see you. The ball is ${(smokeSpec(s).radius * 2).toFixed(1)} m across. In 3D, drag the white dot on top up or down.`),
+        smokeSpec(s).cage
+          ? `Where the cage is activated. Its wall goes ${smokeSpec(s).halfHeight} m up AND ${smokeSpec(s).halfHeight} m down from there (${(smokeSpec(s).radius * 2).toFixed(2)} m across, open top and bottom). Raise it above ${smokeSpec(s).halfHeight} m for a gap under it: bots then see you if your head, chest or legs show. In 3D, drag the white dot on top up or down.`
+          : `Raise it for a one-way: you see feet under it and they can't see you. The ball is ${(smokeSpec(s).radius * 2).toFixed(1)} m across. In 3D, drag the white dot on top up or down.`),
       field("Lasts", stopSlider(SMOKE_STOPS, s.life || 0, (v) => (v ? clock(v) : `Game (${smokeSpec(s).life} s)`), (dd, v) => mod((it) => (it.life = v))(dd)),
         "How long it stays full before it fades, up to 30 min. Far left: as long as that agent's smoke in the game.")),
     floorPicker(s, (dd, y) => mod((it) => (it.y = y))(dd)),

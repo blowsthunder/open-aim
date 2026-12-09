@@ -162,13 +162,17 @@ export function flashFlight(agent, from, target, curve, normal, opts = {}) {
 
 // Only Omen in the Studio: the other agents' smokes didn't work as Studio smokes (10 Nov 2026).
 // Older drills with another agent's smoke open as Omen (normalize below).
-export const SMOKE_AGENTS = [["omen", "Omen"]];
+// cypher-cage-v1 (9 Dec 2026): Cypher's Cyber Cage, an open-ended cylinder drawn by app/site/local/cypher-cage.mjs.
+export const SMOKE_AGENTS = [["omen", "Omen"], ["cypher", "Cypher cage"]];
 // The game's smokes (JQ in CnrSARj_.js): seconds at full size, how far the cloud's middle sits above
 // where it lands, and its radius. Sight is blocked by a ball of that radius around the middle.
 export const SMOKE_SPECS = {
   brimstone: { life: 19.25, lift: 0, radius: 4.1 }, omen: { life: 14.7, lift: 0.65, radius: 4.1 },
   astra: { life: 15, lift: 0, radius: 4.75 }, clove: { life: 13.5, lift: 0.65, radius: 4.1 },
   miks: { life: 16.25, lift: 0, radius: 4.1 }, jett: { life: 2.5, lift: 0.65, radius: 3.35 },
+  // Cyber Cage: a wall 3.72 m from its middle, halfHeight above and below the point it is placed at (same numbers
+  // as CAGE_RADIUS / CAGE_HALF_HEIGHT in app/site/local/cypher-cage.mjs). Sight is blocked only by the wall.
+  cypher: { life: 6, lift: 0, radius: 3.72, cage: true, halfHeight: 4 },
 };
 export const smokeSpec = (s) => SMOKE_SPECS[s.agent] || SMOKE_SPECS.omen;
 

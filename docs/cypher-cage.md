@@ -1,0 +1,65 @@
+# Cypher Cyber Cage (Studio)
+
+A Studio smoke that behaves like Cypher's Cyber Cage: an open-ended cylinder, not a ball. Use it to practice
+one-way cages: you see the bots' feet under the cage while they can't see you.
+
+## The numbers
+
+From the official VALORANT wiki (Cyber Cage page, values confirmed against game files, PC):
+
+| | |
+| --- | --- |
+| Radius | 3.72 m (7.44 m across) |
+| Forming | 0.75 s |
+| At full size | 6 s |
+| Deactivating | 0.5 s (the top falls down to the bottom) |
+| Shape | hollow cylinder, open top and bottom, centred on the point where it is activated |
+| Slow | none (removed in patch 0.50) |
+
+**Height is not published anywhere I could find.** The Studio uses 4 m above the activation point and 4 m below
+it (8 m in all), a figure from a third-party guide. If you measure something else in the game, change
+`CAGE_HALF_HEIGHT` in `app/site/local/cypher-cage.mjs` and `halfHeight` in `SMOKE_SPECS.cypher` in
+`app/studio/drill.js` (keep both the same).
+
+## How it blocks sight
+
+- A bot's line of sight is blocked when it crosses the cage's **wall** between its bottom and its top.
+- Two people both inside the cage see each other. A line that goes in through the open top and out through the
+  wall is blocked; one that misses the wall (under it, over it, beside it) is not.
+- In a drill with at least one cage, a bot sees you if it can see your **head, chest or legs** (without cages,
+  bots still check your head only, as before). So a one-way only works when no part of you shows under the cage,
+  like against a real player.
+- The cage is drawn solid, so what you see is exactly what blocks sight.
+
+## Making a one-way drill in the Studio
+
+1. Open the Studio (Creator in the top bar), make a new drill and pick a map.
+2. In drill settings turn on **I can walk around** (and **I can die** if you want bots to punish you when the
+   one-way fails).
+3. Add the bots that will push or hold (a **Peek** or **Cross** bot coming through where your cage will be), and
+   give them a rank under **Shoots back**.
+4. Add a **Smoke**, click where the cage goes, then in its panel pick **Cypher cage** under **Whose smoke**.
+5. **Pops at**: the second after the round starts when the cage activates (0 = right away).
+6. **Height off the floor**: where the cage is activated. Because the wall goes 4 m up **and** 4 m down from
+   there, a cage on the floor (0 m) has no gap at all. Raise it above 4 m to open a gap under it: at 4.5 m the
+   gap is 0.5 m, enough to see feet. In 3D, drag the white dot on top of the cage up or down. The real spots are
+   cages thrown onto ledges, boxes or rails: put the cage on that object with **Floor** and add height if needed.
+7. **Lasts**: seconds at full size. Far left = the game's 6 s. Longer is fine for practice (up to 30 min).
+8. Save and **Play**. Stand where you would hold the one-way, crouch or move until you see feet under the
+   cage, and check that the bot doesn't shoot you before you shoot it.
+
+Tips:
+
+- The 2D map shows the cage at its real size (grey circle, 7.44 m across). The 3D view shows the full cylinder,
+  including the part below the activation point.
+- Try the same spot at several heights: too low and you see nothing, too high and the bot sees your legs and
+  fires.
+- At most 8 smokes per drill (cages count as smokes).
+
+## Files
+
+- `app/site/local/cypher-cage.mjs`: numbers, the sight test and the drawing.
+- `tools/patch-cypher-cage.cjs`: wires it into the game files (`CnrSARj_.js`, `D_iGclxB.js`, both copies).
+  Run `node tools/patch-cypher-cage.cjs` again after replacing those game files (safe to run twice).
+- `app/studio/drill.js`, `studio.js`, `view3d.js`: the Studio side (the Cypher cage choice, 2D and 3D drawing,
+  panel help).
