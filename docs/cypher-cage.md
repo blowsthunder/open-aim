@@ -29,7 +29,22 @@ it (8 m in all), a figure from a third-party guide. If you measure something els
 - In a drill with at least one cage, a bot sees you if it can see your **head, chest or legs** (without cages,
   bots still check your head only, as before). So a one-way only works when no part of you shows under the cage,
   like against a real player.
-- The cage is drawn solid, so what you see is exactly what blocks sight.
+- The cage is drawn as a thin grey veil (fine strands, wisps, a hairline of light on its edges), but opaque
+  (`WALL_OPACITY` 1) and with hard edges, so what you see matches what blocks sight. At 0.95 a bot inside the cage
+  showed through as a faint silhouette, which the game hides.
+
+## Effects and sounds
+
+All synthesized (no game files), in the spirit of the game's cues:
+
+- **Activation**: the wall flashes white as it grows, a ring of light runs along the floor out to the wall, the
+  device at the activation point pulses, and you hear a click, a rising whoosh and a short hum.
+- **Enemy walks through the wall** (in or out, within the wall's height): a cyan ripple spreads on the wall where it
+  crossed, the wall flickers once, and you hear an electric buzz from that spot. It stays audible from far away so
+  you never miss it. Moving around inside the cage, or walking under a raised cage, gives no cue.
+- **Collapse**: a soft falling sweep.
+- Sounds follow the game's master volume. The effects are in `cypher-cage.mjs` (Drawing part), the sounds in
+  `app/site/local/cypher-cage-audio.mjs` (`LEVEL` sets each one's loudness).
 
 ## Making a one-way drill in the Studio
 
@@ -46,7 +61,10 @@ it (8 m in all), a figure from a third-party guide. If you measure something els
      the cage that will pop) and press your Use key (F by default, it follows your keybind). Each press activates
      one cage, the one closest to your crosshair, and its 0.75 s / 6 s / 0.5 s timeline starts at that moment.
      A cage counts as aimed at within 8 degrees of the crosshair or 1 m of your line of sight, up to 80 m away
-     (`AIM_DEG`, `AIM_NEAR`, `AIM_RANGE` in `cypher-cage.mjs`). Each cage can be activated once per round.
+     (`AIM_DEG`, `AIM_NEAR`, `AIM_RANGE` in `cypher-cage.mjs`).
+     **Uses**: **Once per round** (like the game: it comes back when the round restarts or a checkpoint from before
+     the activation is restored) or **Reusable** (practice only: once it has collapsed its marker comes back and F
+     activates it again, as often as you like).
 6. **Height off the floor**: where the cage is activated. Because the wall goes 4 m up **and** 4 m down from
    there, a cage on the floor (0 m) has no gap at all. Raise it above 4 m to open a gap under it: at 4.5 m the
    gap is 0.5 m, enough to see feet. In 3D, drag the white dot on top of the cage up or down. The real spots are
@@ -67,7 +85,8 @@ Tips:
 
 - `app/site/local/cypher-cage.mjs`: numbers, the sight test and the drawing.
 - `tools/patch-cypher-cage.cjs`: wires it into the game files, including the F activation (Use key, aiming,
-  checkpoint rollback) (`CnrSARj_.js`, `D_iGclxB.js`, both copies).
+  checkpoint rollback) and the sounds / crossing effect (`CnrSARj_.js`, `D_iGclxB.js`, `OkAdunfX.js`, both copies).
+- `app/site/local/cypher-cage-audio.mjs`: the synthesized sounds (page side).
   Run `node tools/patch-cypher-cage.cjs` again after replacing those game files (safe to run twice).
 - `app/studio/drill.js`, `studio.js`, `view3d.js`: the Studio side (the Cypher cage choice, 2D and 3D drawing,
   panel help).

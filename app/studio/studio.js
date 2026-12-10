@@ -4680,8 +4680,11 @@ function smokePanel(s) {
     h("div", { class: "group" },
       field("Whose smoke", agentGrid(SMOKE_AGENTS, s.agent, (v) => edit(mod((it) => (it.agent = v))))),
       // cypher-cage-use-v1: a cage can wait, placed before the round, until you look at it and press F.
-      ...(smokeSpec(s).cage ? [field("Activates", seg([["time", "At a set time"], ["use", "Press F on it"]], s.trigger === "use" ? "use" : "time", (v) => edit(mod((it) => { if (v === "use") it.trigger = "use"; else delete it.trigger; }))),
+      ...(smokeSpec(s).cage ? [field("Activates", seg([["time", "At a set time"], ["use", "Press F on it"]], s.trigger === "use" ? "use" : "time", (v) => edit(mod((it) => { if (v === "use") it.trigger = "use"; else { delete it.trigger; delete it.reuse; } }))),
         s.trigger === "use" ? "Placed before the round and off until you aim at its marker and press your Use key (F by default). Each press activates the cage you aim at." : "Pops on its own at the time below.")] : []),
+      // cypher-cage-reuse-v1: an F cage can come back after it collapses (practice only, the game uses it up).
+      ...(smokeSpec(s).cage && s.trigger === "use" ? [field("Uses", seg([["once", "Once per round"], ["reuse", "Reusable"]], s.reuse ? "reuse" : "once", (v) => edit(mod((it) => { if (v === "reuse") it.reuse = true; else delete it.reuse; }))),
+        s.reuse ? "Practice mode: once it has collapsed, its marker comes back and F activates it again, as often as you like. The game does not do this." : "Like the game: one activation per round (it comes back when the round restarts).")] : []),
       ...(smokeSpec(s).cage && s.trigger === "use" ? [] : [field("Pops at", stopSlider(SMOKE_STOPS, s.at || 0, clock, (dd, v) => mod((it) => (it.at = v))(dd)), "Time after the round starts, up to 30 min (fine steps in the first minute).")]),
       field("Height off the floor", slider(0, 30, 0.1, s.height || 0, (v) => (v ? `${v.toFixed(1)} m` : "On the floor"), (dd, v) => mod((it) => (it.height = v))(dd)),
         smokeSpec(s).cage

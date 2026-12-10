@@ -68,8 +68,10 @@ function moveRing(doc, c, r) {
 // spawn): every smoke in the scene stays up until the round ends, whatever round length is picked.
 // life = seconds from its deploy second ("at") to the round end (+1 s so it never fades just before the end);
 // the game allows 1800 s at most (aim-smoke-life-1800).
+// cypher-cage-reuse-v1 (10 Dec 2026): Cypher cages are left out. They last their Studio "Lasts" (the game's 6 s by
+// default) and collapse like in the game; stretching them made a cage stay up all round whatever Lasts said.
 function smokeToRoundEnd(doc) {
-  const smokes = Array.isArray(doc.props) ? doc.props.filter((p) => p && p.kind === "smoke") : [];
+  const smokes = Array.isArray(doc.props) ? doc.props.filter((p) => p && p.kind === "smoke" && p.agent !== "cypher") : [];
   if (!smokes.length) return false;
   const round = Number(doc.rules?.duration) > 0 ? Number(doc.rules.duration) : 1800;
   let changed = false;

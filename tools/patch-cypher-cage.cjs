@@ -86,16 +86,55 @@ const CHECK2 = [
 function apply(file, mark, edits) {
   let s = fs.readFileSync(file, "utf8");
   const name = path.relative(ROOT, file);
-  if (s.includes(mark)) { console.log(`${name}: use-v1 already patched`); return; }
+  if (s.includes(mark)) { console.log(`${name}: ${mark} already patched`); return; }
   for (const [from, to] of edits) {
     const n = s.split(from).length - 1;
     if (n !== 1) throw new Error(`${name}: found ${n} times instead of once: ${from.slice(0, 60)}`);
     s = s.replace(from, () => to);
   }
   fs.writeFileSync(file, s);
-  console.log(`${name}: use-v1 patched`);
+  console.log(`${name}: ${mark} patched`);
 }
 for (const dir of DIRS) {
   apply(path.join(ROOT, dir, "CnrSARj_.js"), MARK2, EDITS2);
   apply(path.join(ROOT, dir, "D_iGclxB.js"), "cypher-cage-use-v1", CHECK2);
+}
+
+// ---- cypher-cage-fx-v1 (10 Dec 2026): cage sounds and the enemy-crossing effect ----
+// OkAdunfX.js (page and game loop glue, both copies):
+// 16. import the page-side sound player (/local/cypher-cage-audio.mjs) and the game-loop hook (cageFx)
+// 17. the game's audio object (class qp) gets playCypherCage(list, cam), next to playBotSounds; in Worker mode the
+//     worker's audio proxy forwards any method, so the same call reaches the page
+// 18. game loop, after the copycat sounds: cageFx (enemies walking through a cage wall: ripple + cross cue)
+const MARK3 = "/* cypher-cage-fx-v1 */";
+const EDITS3 = [
+  ["import {copycatSoundEvents as __aimCcSounds,playCopycatSounds as __aimCcPlay} from '/local/copycat-audio.mjs';",
+    MARK3 + "import {playCypherCage as __aimCagePlay} from '/local/cypher-cage-audio.mjs';import {cageFx as __aimCageFx} from '/local/cypher-cage.mjs';import {copycatSoundEvents as __aimCcSounds,playCopycatSounds as __aimCcPlay} from '/local/copycat-audio.mjs';"],
+  ["playBotSounds(list,cam){/* copycat-jett-arms-v1 */",
+    "playCypherCage(list,cam){const a=this.ensure();if(a)__aimCagePlay(a,list,cam)}playBotSounds(list,cam){/* copycat-jett-arms-v1 */"],
+  ["__aimCcSounds(re,ce,Fe,r.camera.matrixWorld.elements)/* copycat-jett-arms-v1 */",
+    "__aimCcSounds(re,ce,Fe,r.camera.matrixWorld.elements)/* copycat-jett-arms-v1 */,__aimCageFx(re,ce,Fe,r.camera.matrixWorld.elements)"],
+];
+for (const dir of DIRS) apply(path.join(ROOT, dir, "OkAdunfX.js"), MARK3, EDITS3);
+
+// ---- cypher-cage-reuse-v1 (10 Dec 2026): Studio "Reusable" F cages (activate again after each collapse) ----
+// 19. import cageReady
+// 20. SP: keep the prop's reuse flag
+// 21. requestUse: accept F while some cage can be activated (a dormant one, or a reusable one that has collapsed)
+// 22. D_iGclxB.js scene checker: smoke props may have reuse: true, only with trigger "use"
+const MARK4 = "/* cypher-cage-reuse-v1 */";
+const EDITS4 = [
+  ["cageRewind as aimCageRewind} from '/local/cypher-cage.mjs';",
+    "cageRewind as aimCageRewind,cageReady as aimCageReady} from '/local/cypher-cage.mjs';" + MARK4],
+  ["trigger:g.trigger,x:g.position.x", "trigger:g.trigger,reuse:g.reuse===!0,x:g.position.x"],
+  ["W.some(s=>s.dormant===1&&s.bornTick===1/0)", "aimCageReady(W,U,AA)"],
+];
+const CHECK4 = [
+  ['"trigger"/* cypher-cage-use-v1 */])', '"trigger"/* cypher-cage-use-v1 */,"reuse"/* cypher-cage-reuse-v1 */])'],
+  [',t.trigger!==void 0&&(t.trigger!=="use"||t.agent!=="cypher")&&n("Not a valid scene file"),',
+    ',t.trigger!==void 0&&(t.trigger!=="use"||t.agent!=="cypher")&&n("Not a valid scene file"),t.reuse!==void 0&&(t.reuse!==!0||t.trigger!=="use")&&n("Not a valid scene file"),'],
+];
+for (const dir of DIRS) {
+  apply(path.join(ROOT, dir, "CnrSARj_.js"), MARK4, EDITS4);
+  apply(path.join(ROOT, dir, "D_iGclxB.js"), "cypher-cage-reuse-v1", CHECK4);
 }
