@@ -163,7 +163,8 @@ export function flashFlight(agent, from, target, curve, normal, opts = {}) {
 // Only Omen in the Studio: the other agents' smokes didn't work as Studio smokes (10 Nov 2026).
 // Older drills with another agent's smoke open as Omen (normalize below).
 // cypher-cage-v1 (9 Dec 2026): Cypher's Cyber Cage, an open-ended cylinder drawn by app/site/local/cypher-cage.mjs.
-export const SMOKE_AGENTS = [["omen", "Omen"], ["cypher", "Cypher cage"]];
+// cypher-wire-v1 (10 Dec 2026): Cypher's Trapwire, a wire between two anchors (wire: { a, b }), app/site/local/cypher-wire.mjs.
+export const SMOKE_AGENTS = [["omen", "Omen"], ["cypher", "Cypher cage"], ["trapwire", "Cypher trapwire"]];
 // The game's smokes (JQ in CnrSARj_.js): seconds at full size, how far the cloud's middle sits above
 // where it lands, and its radius. Sight is blocked by a ball of that radius around the middle.
 export const SMOKE_SPECS = {
@@ -173,6 +174,8 @@ export const SMOKE_SPECS = {
   // Cyber Cage: a wall 3.72 m from its middle, halfHeight above and below the point it is placed at (same numbers
   // as CAGE_RADIUS / CAGE_HALF_HEIGHT in app/site/local/cypher-cage.mjs). Sight is blocked only by the wall.
   cypher: { life: 6, lift: 0, radius: 3.72, cage: true, halfHeight: 4 },
+  // Trapwire: not a smoke (blocks no sight); maxLength is the game's longest wire (WIRE_MAX in cypher-wire.mjs).
+  trapwire: { life: 0, lift: 0, radius: 0.5, wire: true, maxLength: 15 },
 };
 export const smokeSpec = (s) => SMOKE_SPECS[s.agent] || SMOKE_SPECS.omen;
 
@@ -669,6 +672,10 @@ export function problems(drill, floorAt, levels = null) {
   }
   if (floorAt && floorAt(drill.start.x, drill.start.z) === null) out.push({ id: "start", text: "Your start spot is off the floor." });
   if (drill.items.filter((i) => i.kind === "smoke").length > 8) out.push({ text: "Use at most 8 smokes." });
+  for (const w of drill.items.filter((i) => i.kind === "smoke" && i.agent === "trapwire" && i.wire)) { // cypher-wire-v1
+    const len = Math.hypot(w.wire.b.x - w.wire.a.x, w.wire.b.z - w.wire.a.z);
+    if (len > 15) out.push({ id: w.id, text: `${itemName(drill, w)} is ${len.toFixed(1)} m long; the game's wire is 15 m at most.`, soft: true });
+  }
   if (drill.round.goal === "track" && !drill.items.some((i) => (i.kind === "bot" && i.move !== "still") || (i.kind === "targets" && i.motion !== "still"))) {
     out.push({ text: "Tracking needs something that moves: add a strafer, runner or moving targets.", soft: true });
   }
@@ -2131,6 +2138,11 @@ function compileDrill(drill, floorAt) {
     } else if (item.kind === "smoke") {
       // A raised smoke is just placed higher; a set life replaces the agent's (game patch aim-smoke-life in CnrSARj_.js).
       const lift = Math.max(0, Math.min(30, item.height || 0)), life = Math.max(0, Math.min(1800, item.life || 0)); // studio-30min
+      if (item.agent === "trapwire" && item.wire) { // cypher-wire-v1: a Cypher prop with both anchors at the wire's height
+        const { a, b } = item.wire;
+        (doc.props ||= []).push({ kind: "smoke", id: `smoke-${n}`, agent: "cypher", at: Math.max(0, item.at || 0),
+          position: pos(a.x, ground(a.x, a.z, item.y) + lift, a.z), wire: pos(b.x, ground(b.x, b.z, item.y) + lift, b.z) });
+      } else
       (doc.props ||= []).push({ kind: "smoke", id: `smoke-${n}`, position: pos(item.x, ground(item.x, item.z, item.y) + lift, item.z), agent: SMOKE_AGENTS.some(([k]) => k === item.agent) ? item.agent : "omen", at: Math.max(0, item.at || 0), ...(life > 0 ? { life: r2(life) } : {}),
         ...(item.agent === "cypher" && item.trigger === "use" ? { trigger: "use", ...(item.reuse ? { reuse: true } : {}) } : {}) }); // cypher-cage-use-v1: activated with F; cypher-cage-reuse-v1: again after each collapse
     } else if (item.kind === "targets") {

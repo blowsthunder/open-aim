@@ -471,6 +471,18 @@ export function createView3D(container, { redraw = () => {} } = {}) {
           resizeHandles(it, y);
         }
         labelList.push({ ownerId: it.id, text: h.label(it), pos: new THREE.Vector3(it.x, y + it.height + 0.4, it.z), strong: isSel });
+      } else if (it.kind === "smoke" && h.smokeSpec(it).wire && it.wire) {
+        // cypher-wire-v1: the Trapwire, a thin line between its two anchors at its height off the floor.
+        const lift = it.height || 0, n0 = things.children.length;
+        const ends = ["a", "b"].map((k) => ({ x: it.wire[k].x, y: Y(it.wire[k].x, it.wire[k].z, it.y) + lift, z: it.wire[k].z }));
+        polyline(ends, isSel ? 0xffffff : 0x9fdcff);
+        for (const p of ends) {
+          const box = pickable(new THREE.Mesh(sharedGeometry('wire-anchor', () => new THREE.BoxGeometry(0.18, 0.18, 0.18)), glow(isSel ? 0xffffff : 0x9fdcff, 0.9)), { type: "item", id: it.id });
+          box.position.set(p.x, p.y, p.z);
+          things.add(box);
+        }
+        labelList.push({ moveWith: it.id, text: h.label(it), pos: new THREE.Vector3(it.x, Math.max(ends[0].y, ends[1].y) + 0.6, it.z), strong: isSel });
+        for (let i = n0; i < things.children.length; i++) things.children[i].userData.moveWith = it.id;
       } else if (it.kind === "smoke") {
         // The ball the game blocks sight with: its radius around the cloud's middle (floor + height + the agent's lift).
         const y = Y(it.x, it.z, it.y), spec = h.smokeSpec(it), lift = it.height || 0, cy = y + lift + spec.lift, n0 = things.children.length;

@@ -138,3 +138,65 @@ for (const dir of DIRS) {
   apply(path.join(ROOT, dir, "CnrSARj_.js"), MARK4, EDITS4);
   apply(path.join(ROOT, dir, "D_iGclxB.js"), "cypher-cage-reuse-v1", CHECK4);
 }
+
+// ---- cypher-wire-v1 (10 Dec 2026): Cypher Trapwire (app/site/local/cypher-wire.mjs) ----
+// 23. CnrSARj_.js: import the wire module
+// 24. SP: wires are not smokes (no sight block, no smoke slot)
+// 25. right after SP: arm the wires from the scene props (seconds per tick: AA)
+// 26. bot move loop: a bot that crossed an armed wire is slowed (its speed scale is the lower of the hit slow and the wire)
+// 27. restoreState: undo trips after the restored tick
+// 28. scene smoke renderer: wires and the red reveal drawn on top
+// 29. OkAdunfX.js game loop: wireFx (alert sound, who to reveal), after the cage's cageFx
+// 30. D_iGclxB.js scene checker: a Cypher smoke prop may have wire (the second anchor), nothing else cage-only
+const MARK5 = "/* cypher-wire-v1 */";
+const EDITS5 = [
+  ["/* player-smoke-pool-v1 */",
+    MARK5 + "import {wireArm as aimWireArm,wireSlow as aimWireSlow,wireRewind as aimWireRewind,withWires as aimWithWires} from '/local/cypher-wire.mjs';/* player-smoke-pool-v1 */"],
+  ['A.filter(g=>g.kind==="smoke").slice(0,_C)', 'A.filter(g=>g.kind==="smoke"&&!g.wire).slice(0,_C)'],
+  ["W=SP(A.props),nA=W.length>0,", "W=SP(A.props),nA=W.length>0,__aimWires=aimWireArm(A.props,AA),"],
+  ["$=Q?qI(h,Z.hitSlow===!0):$I(h,Z.hitSlow===!0,U);", "$=Math.min(Q?qI(h,Z.hitSlow===!0):$I(h,Z.hitSlow===!0,U),aimWireSlow(h,U,AA));"],
+  ["aimCageRewind(W,G.tick),", "aimCageRewind(W,G.tick),aimWireRewind(G.tick),"],
+  ["function vf(A,g){return aimWithCages(__aimVfNative(A,g),A,aimSmokeSpec)}", "function vf(A,g){return aimWithWires(aimWithCages(__aimVfNative(A,g),A,aimSmokeSpec),A)}"],
+];
+const PAGE5 = [
+  ["import {cageFx as __aimCageFx} from '/local/cypher-cage.mjs';",
+    "import {cageFx as __aimCageFx} from '/local/cypher-cage.mjs';import {wireFx as __aimWireFx} from '/local/cypher-wire.mjs';" + MARK5],
+  [",__aimCageFx(re,ce,Fe,r.camera.matrixWorld.elements)", ",__aimCageFx(re,ce,Fe,r.camera.matrixWorld.elements),__aimWireFx(re,ce,Fe,r.camera.matrixWorld.elements)"],
+];
+const CHECK5 = [
+  ['"reuse"/* cypher-cage-reuse-v1 */])', '"reuse"/* cypher-cage-reuse-v1 */,"wire"/* cypher-wire-v1 */])'],
+  [',t.reuse!==void 0&&(t.reuse!==!0||t.trigger!=="use")&&n("Not a valid scene file"),',
+    ',t.reuse!==void 0&&(t.reuse!==!0||t.trigger!=="use")&&n("Not a valid scene file"),t.wire!==void 0&&(!m(t.wire)||t.agent!=="cypher"||t.trigger!==void 0||t.life!==void 0)&&n("Not a valid scene file"),'],
+];
+for (const dir of DIRS) {
+  apply(path.join(ROOT, dir, "CnrSARj_.js"), MARK5, EDITS5);
+  apply(path.join(ROOT, dir, "OkAdunfX.js"), MARK5, PAGE5);
+  apply(path.join(ROOT, dir, "D_iGclxB.js"), "cypher-wire-v1", CHECK5);
+}
+
+// ---- cypher-wire-mesh-v1 (10 Dec 2026): the revealed bot is its own model in red, not a capsule ----
+// 31. CnrSARj_.js actor updater: __aimWireXray(ids) swaps each listed bot's parts to a red clone of their own material
+//     (same class and shader hooks, so the bots' shared bone texture still works; a separate red twin mesh never
+//     showed). It ignores depth and writes the nearest depth (gl_FragDepth 0), so walls don't hide it and the smokes
+//     and cages drawn later can't cover it. Off again: the original material comes back. The red parts are also
+//     handed to cypher-wire.mjs (wireParts), which draws them again after the smokes: the Omen smoke is blended over
+//     the scene without a depth test, so the depth trick alone doesn't get through it
+//     (same twin trick as next-bot-xray-v1, own red material, game's own mesh classes so skinning matches)
+// 32. OkAdunfX.js, right after the next-bot x-ray call: feed it the bots the Trapwire reveals (revealIds)
+const MARK6 = "/* cypher-wire-mesh-v1 */";
+const RED_FN = MARK6 + 'function __aimWireRedClone(src){const m=src.clone();for(const k of["sunGain","highlight","__aimRd"])k in src&&(m[k]=src[k]);const ob=src.onBeforeCompile,key=src.customProgramCacheKey?.bind(src);m.onBeforeCompile=function(g,r){ob?.call(this,g,r);g.fragmentShader=g.fragmentShader.replace("#include <dithering_fragment>","#include <dithering_fragment>\\n  gl_FragColor = vec4( 1.0, 0.16, 0.16, 0.85 );\\n  gl_FragDepth = 0.0;")};m.customProgramCacheKey=()=>(key?key():"")+":cypher-wire-red";m.transparent=!0,m.depthTest=!1,m.depthWrite=!0;return m}function __aimWireRedSet(t,on,list){for(const p of t.mesh.parts){if(on){(!p.__aimRedMat||p.material!==p.__aimRedMat&&p.material!==p.__aimRedSrc)&&(p.__aimRedSrc=p.material,p.__aimRedMat=__aimWireRedClone(p.material));p.material=p.__aimRedMat;list.push(p)}else p.__aimRedMat&&p.material===p.__aimRedMat&&(p.material=p.__aimRedSrc)}}';
+const EDITS6 = [
+  ["function __aimXraySet(t,on){", RED_FN + "function __aimXraySet(t,on){"],
+  ["__aimXray(ids){for(const[id,t]of B)__aimXraySet(t,!!ids&&ids.includes(id))},",
+    "__aimXray(ids){for(const[id,t]of B)__aimXraySet(t,!!ids&&ids.includes(id))},__aimWireXray(ids){const L=[];for(const[id,t]of B)__aimWireRedSet(t,!!ids&&ids.includes(id),L);aimWireParts(L)},"],
+  ["withWires as aimWithWires} from '/local/cypher-wire.mjs';", "withWires as aimWithWires,wireParts as aimWireParts} from '/local/cypher-wire.mjs';"],
+];
+const PAGE6 = [
+  ["import {wireFx as __aimWireFx} from '/local/cypher-wire.mjs';", "import {wireFx as __aimWireFx,revealIds as __aimWireRevealIds} from '/local/cypher-wire.mjs';" + MARK6],
+  ["$?.__aimXray?.(gs.nextBotXray&&t.botOrder?.current.nextId!=null?[t.botOrder.current.nextId]:null);",
+    "$?.__aimXray?.(gs.nextBotXray&&t.botOrder?.current.nextId!=null?[t.botOrder.current.nextId]:null);$?.__aimWireXray?.(__aimWireRevealIds());"],
+];
+for (const dir of DIRS) {
+  apply(path.join(ROOT, dir, "CnrSARj_.js"), MARK6, EDITS6);
+  apply(path.join(ROOT, dir, "OkAdunfX.js"), MARK6, PAGE6);
+}

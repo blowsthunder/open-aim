@@ -268,7 +268,7 @@ export function cageFx(audio, snap, now, m) {
 // Wraps the scene smoke renderer (native: the game's own vf result for the other agents, may be null) and adds the
 // cages from props. spec(node) gives the node's smoke spec (aimSmokeSpec in CnrSARj_.js).
 export function withCages(native, props, spec) {
-  const nodes = (props ?? []).filter((p) => p.kind === 'smoke' && p.agent === 'cypher');
+  const nodes = (props ?? []).filter((p) => p.kind === 'smoke' && p.agent === 'cypher' && !p.wire); // wires: cypher-wire.mjs
   if (!nodes.length) return native;
   const scene = new T.Scene();
   const geometry = new T.CylinderGeometry(1, 1, 1, 128, 1, true); // unit, open-ended; scaled per frame

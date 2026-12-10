@@ -5,9 +5,10 @@
 //   activate  click, rising digital whoosh and a short hum (the cage forming)
 //   cross     a harsh electric buzz (an enemy walked through the wall), loud even from far so you never miss it
 //   end       a soft falling sweep (the cage collapsing)
+//   wire      Trapwire tripped (cypher-wire-v1): a snap and a two-tone alarm, at full level wherever it is
 // list: [{ s: 'activate' | 'cross' | 'end', x, y, z, g }] (g: 0..1 level, distance already applied)
 // cam: { p: [x, y, z], f: [x, y, z], u: [x, y, z] } listener position, forward and up
-const LEVEL = { activate: .55, cross: .75, end: .3 };
+const LEVEL = { activate: .55, cross: .75, end: .3, wire: .7 };
 const noises = new WeakMap();
 let voices = 0;
 
@@ -80,6 +81,20 @@ const BUILD = {
     hp.type = 'highpass'; hp.frequency.value = 4200; env(ng, t, .002, .35, .2);
     n.connect(hp).connect(ng).connect(out);
     return .7;
+  },
+  wire(ctx, out, t) {
+    // the wire snapping taut: a short bright noise tick
+    const n = noiseSrc(ctx, t, .05), hp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 2500; env(ng, t, .001, .5, .045);
+    n.connect(hp).connect(ng).connect(out);
+    // two-tone alarm, twice: square waves through a soft low-pass
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.connect(out);
+    [[0, 1046], [.11, 784], [.24, 1046], [.35, 784]].forEach(([d, f]) => {
+      const o = osc(ctx, 'square', f, t + .03 + d, .1), g = ctx.createGain();
+      env(g, t + .03 + d, .005, .22, .09);
+      o.connect(g).connect(lp);
+    });
+    return .6;
   },
   end(ctx, out, t) {
     const o = osc(ctx, 'triangle', 620, t, .5), g = ctx.createGain();

@@ -177,7 +177,8 @@ function shiftItem(o, ox, oz) {
   mv(o);
   if (o.route) o.route.forEach(mv);
   if (Array.isArray(o.spots)) for (const s of o.spots) { mv(s); if (s.route) s.route.forEach(mv); }
-  if (o.trigger) for (const end of ["a", "b"]) o.trigger[end] = { x: r(o.trigger[end].x + ox), z: r(o.trigger[end].z + oz) };
+  if (o.trigger?.a) for (const end of ["a", "b"]) o.trigger[end] = { x: r(o.trigger[end].x + ox), z: r(o.trigger[end].z + oz) }; // ?.a: an F cage's trigger is "use"
+  if (o.wire) for (const end of ["a", "b"]) o.wire[end] = { x: r(o.wire[end].x + ox), z: r(o.wire[end].z + oz) }; // cypher-wire-v1
   if (o.flash && o.flash.target) o.flash.target = { ...o.flash.target, x: r(o.flash.target.x + ox), z: r(o.flash.target.z + oz) };
 }
 const onMap = () => S.drill && S.drill.place !== "range";
@@ -1740,6 +1741,17 @@ function paint(t) {
 
   // Smokes
   for (const it of d.items.filter((i) => i.kind === "smoke")) {
+    if (smokeSpec(it).wire && it.wire) { // cypher-wire-v1: the wire and its two anchors
+      const isSel = it.id === sel, [ax, ay] = pt(it.wire.a.x, it.wire.a.z), [bx, by] = pt(it.wire.b.x, it.wire.b.z);
+      ctx.save(); ctx.lineCap = "round";
+      ctx.strokeStyle = isSel ? "#ffffff" : "rgba(159,220,255,.95)"; ctx.lineWidth = isSel ? 3 : 2;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.fillStyle = "#2a3440"; ctx.strokeStyle = isSel ? "#ffffff" : "#9fdcff"; ctx.lineWidth = 2;
+      for (const [x, y] of [[ax, ay], [bx, by]]) { ctx.beginPath(); ctx.rect(x - 5, y - 5, 10, 10); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+      label(it, it, 10, isSel);
+      continue;
+    }
     ctx.fillStyle = "rgba(169,116,255,.22)";
     ctx.strokeStyle = it.id === sel ? "#fff" : "rgba(169,116,255,.8)";
     ctx.lineWidth = it.id === sel ? 2 : 1.2;
@@ -2522,7 +2534,8 @@ function hitTest(px, py) {
       const o = turnFrom(it);
       if (near(o.x + f.x * 2.2, o.z + f.z * 2.2, 10)) return { type: "botTurn", item: it };
     }
-    if (it.trigger) for (const end of ["a", "b"]) if (near(it.trigger[end].x, it.trigger[end].z, 11)) return { type: "trigEnd", item: it, end };
+    if (it.trigger?.a) for (const end of ["a", "b"]) if (near(it.trigger[end].x, it.trigger[end].z, 11)) return { type: "trigEnd", item: it, end };
+    if (it.wire) for (const end of ["a", "b"]) if (near(it.wire[end].x, it.wire[end].z, 11)) return { type: "wireEnd", item: it, end }; // cypher-wire-v1
     // hunter-stop-v1: grab the red "stops here" dot (dragging the computed one picks a spot there).
     if (isHunter2(it)) {
       // hunter-v2: drag a peek spot or a way in
@@ -2599,7 +2612,7 @@ function hitTest(px, py) {
     const { a, b } = i.trigger;
     if (segDist(px, py, ...pt(a.x, a.z), ...pt(b.x, b.z)) < 7) return { type: "item", item: i, trigLine: true };
   }
-  for (const i of items) if (i.kind === "smoke" && near(i.x, i.z, Math.max(12, 4.5 * S.view.k))) return { type: "item", item: i };
+  for (const i of items) if (i.kind === "smoke" && near(i.x, i.z, Math.max(12, (smokeSpec(i).wire ? 0.8 : 4.5) * S.view.k))) return { type: "item", item: i };
   // Structures: the highest one under the pointer.
   const at = toWorld(px, py);
   const blocks = items.filter((i) => i.kind === "block" && blockHit(i, at.x, at.z)).sort((a, b) => (b.y + b.lift + b.h) - (a.y + a.lift + a.h));
@@ -2760,13 +2773,18 @@ function dragMove(e, at3) {
       if (inGroup(it.id)) {
         // The whole group moves by the same amount, each with its route, spots, trigger line and flash target.
         if (Array.isArray(it.spots)) for (const s of it.spots) { s.x = snap(s.x + ox); s.z = snap(s.z + oz); if (s.route) for (const p of s.route) { p.x = snap(p.x + ox); p.z = snap(p.z + oz); } }
-        if (it.trigger) for (const end of ["a", "b"]) it.trigger[end] = { x: snap(it.trigger[end].x + ox), z: snap(it.trigger[end].z + oz) };
+        if (it.trigger?.a) for (const end of ["a", "b"]) it.trigger[end] = { x: snap(it.trigger[end].x + ox), z: snap(it.trigger[end].z + oz) };
         for (const o of d.items) if (o.id !== it.id && inGroup(o.id)) shiftItem(o, ox, oz);
       }
       // The route goes up or down with the bot (onto a box, off a ledge), each point to the floor nearest that height.
       const oy = at.stand ? (it.y ?? 0) - oldY : 0;
       if (it.route) for (const p of it.route) { p.x = snap(p.x + ox); p.z = snap(p.z + oz); p.y = floorAt(p.x, p.z, (p.y ?? 0) + oy) ?? p.y; }
       if (it.flash && it.flash.target) it.flash.target = { x: snap(it.flash.target.x + ox), z: snap(it.flash.target.z + oz) };
+      if (it.wire) for (const end of ["a", "b"]) it.wire[end] = { x: snap(it.wire[end].x + ox), z: snap(it.wire[end].z + oz) }; // cypher-wire-v1
+    } else if (drag.type === "wireEnd") { // cypher-wire-v1: drag one anchor; the item sits at the wire's middle
+      const it = d.items.find((i) => i.id === drag.item.id);
+      it.wire[drag.end] = { x: snap(at.x), z: snap(at.z) };
+      it.x = snap((it.wire.a.x + it.wire.b.x) / 2); it.z = snap((it.wire.a.z + it.wire.b.z) / 2);
     } else if (drag.type === "botTurn") {
       const it = d.items.find((i) => i.id === drag.item.id);
       it[it.move === "peek" ? "peekFacing" : "facing"] = Math.round(yawDeg(turnFrom(it), at));
@@ -4674,11 +4692,37 @@ function freeSlider(min, max, step, value, fmt, set, { hardMin = min, hardMax = 
   return h("div", { class: "slider free" }, input, box, h("output", {}, fmt(value).replace(/[\d.,\s×]+/g, "").trim() || ""));
 }
 
+// cypher-wire-v1: picking the Trapwire gives the item a wire 6 m long across its spot; picking another drops it.
+function pickSmokeAgent(it, v) {
+  it.agent = v;
+  if (v === "trapwire") {
+    if (!it.wire) it.wire = { a: { x: Math.round((it.x - 3) * 100) / 100, z: it.z }, b: { x: Math.round((it.x + 3) * 100) / 100, z: it.z } };
+    if (!it.height) it.height = 0.3;
+    delete it.trigger; delete it.reuse; it.life = 0;
+  } else delete it.wire;
+}
+function wirePanel(s) {
+  const len = s.wire ? Math.hypot(s.wire.b.x - s.wire.a.x, s.wire.b.z - s.wire.a.z) : 0;
+  return [
+    ...head("smoke", "ic-gear", itemName(S.drill, s), "Cypher's Trapwire: a bot that walks through it is slowed and shown in red through smokes and walls."),
+    h("div", { class: "group" },
+      field("Whose smoke", agentGrid(SMOKE_AGENTS, s.agent, (v) => edit(mod((it) => pickSmokeAgent(it, v))))),
+      field("Wire", h("div", {}, `${len.toFixed(1)} m long`),
+        `Drag its two end squares (2D) to put the anchors where you want. The game's wire is ${smokeSpec(s).maxLength} m at most. It is placed before the round, stays all round and re-arms 2 s after each trip.`),
+      field("Arms at", stopSlider(SMOKE_STOPS, s.at || 0, clock, (dd, v) => mod((it) => (it.at = v))(dd)), "Seconds after the round starts (it is active 0.7 s later, the game's windup)."),
+      field("Height off the floor", slider(0, 3, 0.05, s.height || 0, (v) => (v ? `${v.toFixed(2)} m` : "On the floor"), (dd, v) => mod((it) => (it.height = v))(dd)),
+        "How high the wire runs above the floor at each anchor. Ankle height (0.3 m) is the usual spot.")),
+    floorPicker(s, (dd, y) => mod((it) => (it.y = y))(dd)),
+    actions(),
+  ];
+}
+
 function smokePanel(s) {
+  if (smokeSpec(s).wire) return wirePanel(s);
   return [
     ...head("smoke", "ic-gear", itemName(S.drill, s), "A smoke that blocks sight (not bullets)."),
     h("div", { class: "group" },
-      field("Whose smoke", agentGrid(SMOKE_AGENTS, s.agent, (v) => edit(mod((it) => (it.agent = v))))),
+      field("Whose smoke", agentGrid(SMOKE_AGENTS, s.agent, (v) => edit(mod((it) => pickSmokeAgent(it, v))))),
       // cypher-cage-use-v1: a cage can wait, placed before the round, until you look at it and press F.
       ...(smokeSpec(s).cage ? [field("Activates", seg([["time", "At a set time"], ["use", "Press F on it"]], s.trigger === "use" ? "use" : "time", (v) => edit(mod((it) => { if (v === "use") it.trigger = "use"; else { delete it.trigger; delete it.reuse; } }))),
         s.trigger === "use" ? "Placed before the round and off until you aim at its marker and press your Use key (F by default). Each press activates the cage you aim at." : "Pops on its own at the time below.")] : []),
