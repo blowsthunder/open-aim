@@ -473,8 +473,8 @@ export function createView3D(container, { redraw = () => {} } = {}) {
         labelList.push({ ownerId: it.id, text: h.label(it), pos: new THREE.Vector3(it.x, y + it.height + 0.4, it.z), strong: isSel });
       } else if (it.kind === "smoke" && h.smokeSpec(it).wire && it.wire) {
         // cypher-wire-v1: the Trapwire, a thin line between its two anchors at its height off the floor.
-        const lift = it.height || 0, n0 = things.children.length;
-        const ends = ["a", "b"].map((k) => ({ x: it.wire[k].x, y: Y(it.wire[k].x, it.wire[k].z, it.y) + lift, z: it.wire[k].z }));
+        const lift = it.height || 0, n0 = things.children.length; // cypher-wire-height-v1: each end its own height (h)
+        const ends = ["a", "b"].map((k) => ({ x: it.wire[k].x, y: Y(it.wire[k].x, it.wire[k].z, it.y) + (Number.isFinite(it.wire[k].h) ? it.wire[k].h : lift), z: it.wire[k].z }));
         polyline(ends, isSel ? 0xffffff : 0x9fdcff);
         for (const p of ends) {
           const box = pickable(new THREE.Mesh(sharedGeometry('wire-anchor', () => new THREE.BoxGeometry(0.18, 0.18, 0.18)), glow(isSel ? 0xffffff : 0x9fdcff, 0.9)), { type: "item", id: it.id });

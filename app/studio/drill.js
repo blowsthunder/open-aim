@@ -2139,9 +2139,10 @@ function compileDrill(drill, floorAt) {
       // A raised smoke is just placed higher; a set life replaces the agent's (game patch aim-smoke-life in CnrSARj_.js).
       const lift = Math.max(0, Math.min(30, item.height || 0)), life = Math.max(0, Math.min(1800, item.life || 0)); // studio-30min
       if (item.agent === "trapwire" && item.wire) { // cypher-wire-v1: a Cypher prop with both anchors at the wire's height
-        const { a, b } = item.wire;
+        // cypher-wire-height-v1: each anchor has its own height off the floor (h); older wires use the item's height.
+        const { a, b } = item.wire, hOf = (e) => Math.max(0, Math.min(5, Number.isFinite(e.h) ? e.h : lift));
         (doc.props ||= []).push({ kind: "smoke", id: `smoke-${n}`, agent: "cypher", at: Math.max(0, item.at || 0),
-          position: pos(a.x, ground(a.x, a.z, item.y) + lift, a.z), wire: pos(b.x, ground(b.x, b.z, item.y) + lift, b.z) });
+          position: pos(a.x, ground(a.x, a.z, item.y) + hOf(a), a.z), wire: pos(b.x, ground(b.x, b.z, item.y) + hOf(b), b.z) });
       } else
       (doc.props ||= []).push({ kind: "smoke", id: `smoke-${n}`, position: pos(item.x, ground(item.x, item.z, item.y) + lift, item.z), agent: SMOKE_AGENTS.some(([k]) => k === item.agent) ? item.agent : "omen", at: Math.max(0, item.at || 0), ...(life > 0 ? { life: r2(life) } : {}),
         ...(item.agent === "cypher" && item.trigger === "use" ? { trigger: "use", ...(item.reuse ? { reuse: true } : {}) } : {}) }); // cypher-cage-use-v1: activated with F; cypher-cage-reuse-v1: again after each collapse

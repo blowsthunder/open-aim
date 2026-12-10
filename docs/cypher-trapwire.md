@@ -24,7 +24,9 @@ detection are left out.
 
 1. In the Studio add a **Smoke** and pick **Cypher trapwire** under **Whose smoke**. It starts as a 6 m wire.
 2. In 2D, drag its two end squares to the anchors (a doorway, a choke). Dragging the wire's middle moves it whole.
-3. **Arms at**: seconds after the round starts (active 0.7 s later). **Height off the floor**: 0.3 m (ankle) by default.
+3. **Arms at**: seconds after the round starts (active 0.7 s later). **Height at end 1** and **Height at end 2**: each
+   anchor has its own height (0.3 m, ankle, by default), like in the game where each end sticks where you aim, so the
+   wire can slope. A bot trips it when the wire is between its feet and its head where it crosses.
 4. Give bots routes that go through it (**Runs across**, **Peek**, **Patrol**).
 5. Play: when a bot trips it you hear the alarm, the wire turns red while it re-arms, and the bot's model is drawn
    in red, even behind a smoke or a wall, while it is slowed.

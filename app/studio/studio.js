@@ -178,7 +178,7 @@ function shiftItem(o, ox, oz) {
   if (o.route) o.route.forEach(mv);
   if (Array.isArray(o.spots)) for (const s of o.spots) { mv(s); if (s.route) s.route.forEach(mv); }
   if (o.trigger?.a) for (const end of ["a", "b"]) o.trigger[end] = { x: r(o.trigger[end].x + ox), z: r(o.trigger[end].z + oz) }; // ?.a: an F cage's trigger is "use"
-  if (o.wire) for (const end of ["a", "b"]) o.wire[end] = { x: r(o.wire[end].x + ox), z: r(o.wire[end].z + oz) }; // cypher-wire-v1
+  if (o.wire) for (const end of ["a", "b"]) o.wire[end] = { ...o.wire[end], x: r(o.wire[end].x + ox), z: r(o.wire[end].z + oz) }; // cypher-wire-v1
   if (o.flash && o.flash.target) o.flash.target = { ...o.flash.target, x: r(o.flash.target.x + ox), z: r(o.flash.target.z + oz) };
 }
 const onMap = () => S.drill && S.drill.place !== "range";
@@ -1748,6 +1748,7 @@ function paint(t) {
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
       ctx.fillStyle = "#2a3440"; ctx.strokeStyle = isSel ? "#ffffff" : "#9fdcff"; ctx.lineWidth = 2;
       for (const [x, y] of [[ax, ay], [bx, by]]) { ctx.beginPath(); ctx.rect(x - 5, y - 5, 10, 10); ctx.fill(); ctx.stroke(); }
+      if (isSel) { ctx.fillStyle = "#ffffff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("1", ax, ay - 9); ctx.fillText("2", bx, by - 9); } // cypher-wire-height-v1
       ctx.restore();
       label(it, it, 10, isSel);
       continue;
@@ -2780,10 +2781,10 @@ function dragMove(e, at3) {
       const oy = at.stand ? (it.y ?? 0) - oldY : 0;
       if (it.route) for (const p of it.route) { p.x = snap(p.x + ox); p.z = snap(p.z + oz); p.y = floorAt(p.x, p.z, (p.y ?? 0) + oy) ?? p.y; }
       if (it.flash && it.flash.target) it.flash.target = { x: snap(it.flash.target.x + ox), z: snap(it.flash.target.z + oz) };
-      if (it.wire) for (const end of ["a", "b"]) it.wire[end] = { x: snap(it.wire[end].x + ox), z: snap(it.wire[end].z + oz) }; // cypher-wire-v1
+      if (it.wire) for (const end of ["a", "b"]) it.wire[end] = { ...it.wire[end], x: snap(it.wire[end].x + ox), z: snap(it.wire[end].z + oz) }; // cypher-wire-v1
     } else if (drag.type === "wireEnd") { // cypher-wire-v1: drag one anchor; the item sits at the wire's middle
       const it = d.items.find((i) => i.id === drag.item.id);
-      it.wire[drag.end] = { x: snap(at.x), z: snap(at.z) };
+      it.wire[drag.end] = { ...it.wire[drag.end], x: snap(at.x), z: snap(at.z) };
       it.x = snap((it.wire.a.x + it.wire.b.x) / 2); it.z = snap((it.wire.a.z + it.wire.b.z) / 2);
     } else if (drag.type === "botTurn") {
       const it = d.items.find((i) => i.id === drag.item.id);
@@ -4696,13 +4697,15 @@ function freeSlider(min, max, step, value, fmt, set, { hardMin = min, hardMax = 
 function pickSmokeAgent(it, v) {
   it.agent = v;
   if (v === "trapwire") {
-    if (!it.wire) it.wire = { a: { x: Math.round((it.x - 3) * 100) / 100, z: it.z }, b: { x: Math.round((it.x + 3) * 100) / 100, z: it.z } };
-    if (!it.height) it.height = 0.3;
+    if (!it.wire) it.wire = { a: { x: Math.round((it.x - 3) * 100) / 100, z: it.z, h: 0.3 }, b: { x: Math.round((it.x + 3) * 100) / 100, z: it.z, h: 0.3 } };
     delete it.trigger; delete it.reuse; it.life = 0;
   } else delete it.wire;
 }
 function wirePanel(s) {
   const len = s.wire ? Math.hypot(s.wire.b.x - s.wire.a.x, s.wire.b.z - s.wire.a.z) : 0;
+  // cypher-wire-height-v1: one height per anchor (the wire slopes between them); older wires start from the item height.
+  const hOf = (e) => (Number.isFinite(s.wire?.[e]?.h) ? s.wire[e].h : s.height || 0);
+  const hSlider = (e) => slider(0, 5, 0.05, hOf(e), (v) => (v ? `${v.toFixed(2)} m` : "On the floor"), (dd, v) => mod((it) => { for (const k of ["a", "b"]) if (!Number.isFinite(it.wire[k].h)) it.wire[k].h = it.height || 0; it.wire[e].h = v; })(dd));
   return [
     ...head("smoke", "ic-gear", itemName(S.drill, s), "Cypher's Trapwire: a bot that walks through it is slowed and shown in red through smokes and walls."),
     h("div", { class: "group" },
@@ -4710,8 +4713,8 @@ function wirePanel(s) {
       field("Wire", h("div", {}, `${len.toFixed(1)} m long`),
         `Drag its two end squares (2D) to put the anchors where you want. The game's wire is ${smokeSpec(s).maxLength} m at most. It is placed before the round, stays all round and re-arms 2 s after each trip.`),
       field("Arms at", stopSlider(SMOKE_STOPS, s.at || 0, clock, (dd, v) => mod((it) => (it.at = v))(dd)), "Seconds after the round starts (it is active 0.7 s later, the game's windup)."),
-      field("Height off the floor", slider(0, 3, 0.05, s.height || 0, (v) => (v ? `${v.toFixed(2)} m` : "On the floor"), (dd, v) => mod((it) => (it.height = v))(dd)),
-        "How high the wire runs above the floor at each anchor. Ankle height (0.3 m) is the usual spot.")),
+      field("Height at end 1", hSlider("a"), "How high the first anchor is above the floor (the end square you placed first, labelled 1 in 2D)."),
+      field("Height at end 2", hSlider("b"), "The second anchor. In the game each anchor sticks where you aim, so the two ends are often at different heights and the wire slopes. Ankle height (0.3 m) is the usual spot; a bot trips it when the wire is between its feet and its head where it crosses.")),
     floorPicker(s, (dd, y) => mod((it) => (it.y = y))(dd)),
     actions(),
   ];
