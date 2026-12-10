@@ -1,0 +1,552 @@
+{
+ "item": {
+  "createTime": "2026-12-10 16:16:51",
+  "description": "Defend B as Cypher: trapwire on the B Main exit, F cages on the exit and the default plant. Five attackers rush out of B Main.",
+  "docBytes": 4664,
+  "featured": false,
+  "mapId": "ascent",
+  "name": "Ascent B: Cypher hold vs. B Main rush",
+  "parSeconds": 13,
+  "playCount": 0,
+  "sceneKey": "set-6026d24e782cd43f",
+  "shareCode": "6026d24e782cd43f",
+  "sort": 1,
+  "status": 1,
+  "type": "moment",
+  "updateTime": "2026-12-10 16:16:51"
+ },
+ "scene": {
+  "authorNickname": "openVaim",
+  "authorUid": "creator",
+  "blockCount": 0,
+  "createTime": "2026-12-10 16:16:51",
+  "description": "Defend B as Cypher: trapwire on the B Main exit, F cages on the exit and the default plant. Five attackers rush out of B Main.",
+  "docBytes": 4664,
+  "name": "Ascent B: Cypher hold vs. B Main rush",
+  "playCount": 0,
+  "sceneHash": "864cc6e3004de5b9",
+  "sceneKey": "set-6026d24e782cd43f",
+  "schemaVersion": 2,
+  "shareCode": "6026d24e782cd43f",
+  "updateTime": "2026-12-10 16:16:51",
+  "doc": {
+   "schemaVersion": 2,
+   "meta": {
+    "id": "studio-090c8387bced658e",
+    "name": "Ascent B: Cypher hold vs. B Main rush",
+    "seed": 1475010316,
+    "createdAt": 0
+   },
+   "environment": {
+    "skyColor": "#111820",
+    "fogNear": 14,
+    "fogFar": 33,
+    "ambientIntensity": 2,
+    "keyLightIntensity": 3,
+    "fogEnabled": false,
+    "map": "ascent"
+   },
+   "blocks": [],
+   "playerSpawn": {
+    "position": {
+     "x": -68,
+     "y": 1,
+     "z": 26
+    },
+    "yaw": -0.279
+   },
+   "spawners": [
+    {
+     "id": "spawner-1",
+     "name": "Runner 1",
+     "kind": "area",
+     "actorTemplateId": "actor-1",
+     "position": {
+      "x": -44,
+      "y": 1.3,
+      "z": 11
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotationY": 5.271,
+     "faceTarget": true,
+     "groundSnap": true,
+     "maxAlive": 1,
+     "spawnDelay": [
+      3,
+      3
+     ]
+    },
+    {
+     "id": "spawner-2",
+     "name": "Runner 2",
+     "kind": "area",
+     "actorTemplateId": "actor-2",
+     "position": {
+      "x": -42.5,
+      "y": 1.3,
+      "z": 12
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotationY": 5.214,
+     "faceTarget": true,
+     "groundSnap": true,
+     "maxAlive": 1,
+     "spawnDelay": [
+      3.45,
+      3.45
+     ]
+    },
+    {
+     "id": "spawner-3",
+     "name": "Runner 3",
+     "kind": "area",
+     "actorTemplateId": "actor-3",
+     "position": {
+      "x": -41,
+      "y": 1.3,
+      "z": 13
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotationY": 5.161,
+     "faceTarget": true,
+     "groundSnap": true,
+     "maxAlive": 1,
+     "spawnDelay": [
+      3.9,
+      3.9
+     ]
+    },
+    {
+     "id": "spawner-4",
+     "name": "Runner 4",
+     "kind": "area",
+     "actorTemplateId": "actor-4",
+     "position": {
+      "x": -39.5,
+      "y": 1.3,
+      "z": 14
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotationY": 5.111,
+     "faceTarget": true,
+     "groundSnap": true,
+     "maxAlive": 1,
+     "spawnDelay": [
+      4.35,
+      4.35
+     ]
+    },
+    {
+     "id": "spawner-5",
+     "name": "Runner 5",
+     "kind": "area",
+     "actorTemplateId": "actor-5",
+     "position": {
+      "x": -38,
+      "y": 1.3,
+      "z": 15
+     },
+     "size": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "rotationY": 5.064,
+     "faceTarget": true,
+     "groundSnap": true,
+     "maxAlive": 1,
+     "spawnDelay": [
+      4.8,
+      4.8
+     ]
+    }
+   ],
+   "actors": [
+    {
+     "id": "actor-1",
+     "name": "Runner 1",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "cross",
+       "waypoints": [
+        {
+         "x": -44,
+         "y": 1,
+         "z": 11
+        },
+        {
+         "x": -62,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -66,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -75,
+         "y": 1,
+         "z": 18
+        }
+       ],
+       "speed": 6.75,
+       "respawn": false,
+       "interval": [
+        1.5,
+        2.5
+       ],
+       "killImmediate": false,
+       "counterStrafe": true
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "easy",
+       "reaction": [
+        0.5,
+        0.62
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 4.5,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ],
+     "health": 150
+    },
+    {
+     "id": "actor-2",
+     "name": "Runner 2",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "cross",
+       "waypoints": [
+        {
+         "x": -42.5,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -62,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -66,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -82,
+         "y": 1,
+         "z": 10
+        }
+       ],
+       "speed": 6.75,
+       "respawn": false,
+       "interval": [
+        1.5,
+        2.5
+       ],
+       "killImmediate": false,
+       "counterStrafe": true
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "easy",
+       "reaction": [
+        0.5,
+        0.62
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 4.5,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ],
+     "health": 150
+    },
+    {
+     "id": "actor-3",
+     "name": "Runner 3",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "cross",
+       "waypoints": [
+        {
+         "x": -41,
+         "y": 1,
+         "z": 13
+        },
+        {
+         "x": -62,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -66,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -70,
+         "y": 1,
+         "z": 6
+        }
+       ],
+       "speed": 6.75,
+       "respawn": false,
+       "interval": [
+        1.5,
+        2.5
+       ],
+       "killImmediate": false,
+       "counterStrafe": true
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "easy",
+       "reaction": [
+        0.5,
+        0.62
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 4.5,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ],
+     "health": 150
+    },
+    {
+     "id": "actor-4",
+     "name": "Runner 4",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "cross",
+       "waypoints": [
+        {
+         "x": -39.5,
+         "y": 1,
+         "z": 14
+        },
+        {
+         "x": -62,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -66,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -84,
+         "y": 1,
+         "z": 18
+        }
+       ],
+       "speed": 6.75,
+       "respawn": false,
+       "interval": [
+        1.5,
+        2.5
+       ],
+       "killImmediate": false,
+       "counterStrafe": true
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "easy",
+       "reaction": [
+        0.5,
+        0.62
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 4.5,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ],
+     "health": 150
+    },
+    {
+     "id": "actor-5",
+     "name": "Runner 5",
+     "body": {
+      "shape": "humanoid",
+      "headSize": 1,
+      "bodyWidth": 0.44,
+      "bodyHeight": 0
+     },
+     "color": "#ff4655",
+     "behaviors": [
+      {
+       "kind": "cross",
+       "waypoints": [
+        {
+         "x": -38,
+         "y": 1,
+         "z": 15
+        },
+        {
+         "x": -62,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -66,
+         "y": 1,
+         "z": 12
+        },
+        {
+         "x": -78,
+         "y": 1,
+         "z": 14
+        }
+       ],
+       "speed": 6.75,
+       "respawn": false,
+       "interval": [
+        1.5,
+        2.5
+       ],
+       "killImmediate": false,
+       "counterStrafe": true
+      },
+      {
+       "kind": "shooter",
+       "difficulty": "easy",
+       "reaction": [
+        0.5,
+        0.62
+       ],
+       "cadence": "weapon",
+       "aimErrorDeg": 4.5,
+       "maxRangeM": 80,
+       "engage": "stop",
+       "resumeDelay": [
+        0.4,
+        0.8
+       ]
+      }
+     ],
+     "health": 150
+    }
+   ],
+   "rules": {
+    "duration": 30,
+    "scoring": "clicking",
+    "weapon": "vandal",
+    "playerMovable": true,
+    "fireMode": "hold",
+    "playerDeath": "endRound",
+    "moment": {
+     "parSeconds": 13
+    }
+   },
+   "props": [
+    {
+     "kind": "smoke",
+     "id": "smoke-6",
+     "agent": "cypher",
+     "at": 0,
+     "position": {
+      "x": -64.3,
+      "y": 1.3,
+      "z": 9.5
+     },
+     "wire": {
+      "x": -64.3,
+      "y": 1.45,
+      "z": 15.3
+     }
+    },
+    {
+     "kind": "smoke",
+     "id": "smoke-7",
+     "position": {
+      "x": -62.5,
+      "y": 1,
+      "z": 12
+     },
+     "agent": "cypher",
+     "at": 0,
+     "trigger": "use"
+    },
+    {
+     "kind": "smoke",
+     "id": "smoke-8",
+     "position": {
+      "x": -80,
+      "y": -1,
+      "z": 28
+     },
+     "agent": "cypher",
+     "at": 0,
+     "trigger": "use"
+    }
+   ]
+  }
+ }
+}
