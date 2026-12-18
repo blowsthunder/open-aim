@@ -6,9 +6,41 @@
 //   cross     a harsh electric buzz (an enemy walked through the wall), loud even from far so you never miss it
 //   end       a soft falling sweep (the cage collapsing)
 //   wire      Trapwire tripped (cypher-wire-v1): a snap and a two-tone alarm, at full level wherever it is
-// list: [{ s: 'activate' | 'cross' | 'end', x, y, z, g }] (g: 0..1 level, distance already applied)
+// Your own files replace any of them (cypher-sounds-v1 below).
+// list: [{ s: 'activate' | 'cross' | 'end' | 'wire', x, y, z, g }] (g: 0..1 level, distance already applied)
 // cam: { p: [x, y, z], f: [x, y, z], u: [x, y, z] } listener position, forward and up
 const LEVEL = { activate: .55, cross: .75, end: .3, wire: .7 };
+
+// ---- cypher-sounds-v1 (18 Dec 2026, user): your own files instead of the synthesized sounds ----
+// The player puts files in <profile>/AimTrainer/cypher-sounds (served by main.js at /api/local/cypher-sounds; nothing is
+// shipped). A missing file, or one that fails to decode, keeps the synthesized sound below.
+const FILE_OF = { activate: 'cage-activate', cross: 'cage-cross', end: 'cage-end', wire: 'wire-trip' };
+const OWN_LEVEL = .8, OWN_MAX_SECONDS = 4;
+// Decoded once when the page loads (an AudioBuffer can be played in any context), so even the first sound of a
+// session is your file.
+let ownLoading = null;
+const own = new Map(); // name -> AudioBuffer
+function loadOwn() {
+  return (ownLoading ||= (async () => {
+    try {
+      const r = await fetch('/api/local/cypher-sounds', { cache: 'no-store' });
+      if (!r.ok) return;
+      const { sounds } = await r.json();
+      const names = Object.entries(sounds || {}).filter(([, there]) => there).map(([n]) => n);
+      if (!names.length || typeof OfflineAudioContext === 'undefined') return;
+      const decoder = new OfflineAudioContext(1, 1, 48000);
+      for (const name of names) {
+        try {
+          const f = await fetch('/api/local/cypher-sounds/' + name, { cache: 'no-store' });
+          if (f.ok) own.set(name, await decoder.decodeAudioData(await f.arrayBuffer()));
+        } catch (e) { console.warn('Cypher sound', name, e); }
+      }
+    } catch {}
+  })());
+}
+if (typeof fetch === 'function' && typeof window !== 'undefined') loadOwn();
+const ownBuffer = (kind) => own.get(FILE_OF[kind]) || null;
+
 const noises = new WeakMap();
 let voices = 0;
 
@@ -39,7 +71,6 @@ function osc(ctx, type, f, t, dur) {
   return o;
 }
 
-// Each builder connects its voices to out and returns how long it lasts.
 const BUILD = {
   activate(ctx, out, t) {
     // click of the device opening
@@ -128,7 +159,16 @@ export function playCypherCage(a, list, cam) {
     pn.panningModel = 'HRTF'; pn.distanceModel = 'linear'; pn.rolloffFactor = 0; pn.refDistance = 1; pn.maxDistance = 1e4;
     if (pn.positionX) { pn.positionX.value = s.x; pn.positionY.value = s.y; pn.positionZ.value = s.z; } else pn.setPosition(s.x, s.y, s.z);
     g.connect(pn).connect(a.master);
-    const dur = build(ctx, g, t);
+    const mine = ownBuffer(s.s);
+    let dur;
+    if (mine) { // your file (cypher-sounds-v1)
+      const src = ctx.createBufferSource();
+      src.buffer = mine;
+      g.gain.value = OWN_LEVEL * Math.max(0, Math.min(1, s.g ?? 1));
+      dur = Math.min(mine.duration, OWN_MAX_SECONDS);
+      if (mine.duration > OWN_MAX_SECONDS) g.gain.setTargetAtTime(0, t + OWN_MAX_SECONDS - .3, .08);
+      src.connect(g); src.start(t); src.stop(t + dur);
+    } else dur = build(ctx, g, t);
     voices++;
     setTimeout(() => { voices--; g.disconnect(); pn.disconnect(); }, (dur + .2) * 1000);
   }

@@ -43,6 +43,11 @@ All synthesized (no game files), in the spirit of the game's cues:
   crossed, the wall flickers once, and you hear an electric buzz from that spot. It stays audible from far away so
   you never miss it. Moving around inside the cage, or walking under a raised cage, gives no cue.
 - **Collapse**: a soft falling sweep.
+- **Your own sounds**: put audio files in `<profile>/AimTrainer/cypher-sounds` (the game creates the folder with a
+  `README.txt`; on Windows the profile is `%APPDATA%`, on macOS `~/Library/Application Support`). Names:
+  `cage-activate`, `cage-cross`, `cage-end`, `wire-trip`, as `.mp3`, `.ogg` or `.wav` (4 MB at most, played up to 4 s).
+  Each file replaces that synthesized sound; a missing one keeps the synthesized sound. Nothing is shipped with the
+  game: you choose and supply the files. Restart the drill after changing them (`app/main.js` cypher-sounds-v1).
 - Sounds follow the game's master volume. The effects are in `cypher-cage.mjs` (Drawing part), the sounds in
   `app/site/local/cypher-cage-audio.mjs` (`LEVEL` sets each one's loudness).
 
@@ -65,6 +70,9 @@ All synthesized (no game files), in the spirit of the game's cues:
      **Uses**: **Once per round** (like the game: it comes back when the round restarts or a checkpoint from before
      the activation is restored) or **Reusable** (practice only: once it has collapsed its marker comes back and F
      activates it again, as often as you like).
+     **Seeing where it is**: a cage waiting for F shows a round icon at its activation point that you see through
+     walls and smokes, the same size at any distance. Aim at one (the one F would activate) and its icon turns white
+     with "Press F to activate" next to it. The label always says F, even if you rebound the Use key.
 6. **Height off the floor**: where the cage is activated. Because the wall goes 4 m up **and** 4 m down from
    there, a cage on the floor (0 m) has no gap at all. Raise it above 4 m to open a gap under it: at 4.5 m the
    gap is 0.5 m, enough to see feet. In 3D, drag the white dot on top of the cage up or down. The real spots are

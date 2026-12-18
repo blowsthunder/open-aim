@@ -265,6 +265,40 @@ export function cageFx(audio, snap, now, m) {
   sound(audio, out, m);
 }
 
+// ---- cypher-cage-icon-v1 (18 Dec 2026, user): where a cage waiting for F is, seen through walls ----
+// Each dormant F cage gets an original icon (a ring around a small hexagon) drawn on top of everything, the same size
+// on screen at any distance. On the one your crosshair picks (the cage F would activate, same aim test as the
+// simulation) the icon turns white and a label "Press F to activate" shows next to it. F is the default Use key; a
+// rebound key still works but the label says F.
+const ICON_SIZE = .06, LABEL_HEIGHT = .032, LABEL_TEXT = 'to activate', LABEL_KEY = 'F';
+function makeCanvas(w, h) {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+}
+function hexPath(g, cx, cy, r) {
+  g.beginPath();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+  g.closePath();
+}
+function iconTexture(aimed) {
+  const c = makeCanvas(128, 128), g = c.getContext('2d'), col = aimed ? '#ffffff' : '#9fdcff';
+  g.shadowColor = aimed ? 'rgba(255,255,255,.9)' : 'rgba(80,208,255,.8)'; g.shadowBlur = 10;
+  g.lineWidth = 7; g.strokeStyle = col;
+  g.beginPath(); g.arc(64, 64, 50, 0, Math.PI * 2); g.stroke();
+  g.shadowBlur = 0; g.fillStyle = 'rgba(12,16,36,.65)'; hexPath(g, 64, 64, 25); g.fill();
+  g.lineWidth = 5; g.strokeStyle = col; hexPath(g, 64, 64, 25); g.stroke();
+  g.fillStyle = col; g.fillRect(60, 50, 8, 28); // the cage's wall, as a bar in the middle
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+}
+function labelTexture() {
+  const c = makeCanvas(512, 96), g = c.getContext('2d');
+  g.fillStyle = 'rgba(12,16,36,.82)'; g.beginPath(); g.roundRect ? g.roundRect(4, 8, 504, 80, 16) : g.rect(4, 8, 504, 80); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect ? g.roundRect(22, 22, 52, 52, 8) : g.rect(22, 22, 52, 52); g.fill();
+  g.fillStyle = '#0c1024'; g.font = 'bold 38px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(LABEL_KEY, 48, 49);
+  g.fillStyle = '#ffffff'; g.font = 'bold 34px sans-serif'; g.textAlign = 'left'; g.fillText('Press ' + LABEL_KEY + ' ' + LABEL_TEXT, 92, 49);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+}
+
 // Wraps the scene smoke renderer (native: the game's own vf result for the other agents, may be null) and adds the
 // cages from props. spec(node) gives the node's smoke spec (aimSmokeSpec in CnrSARj_.js).
 export function withCages(native, props, spec) {
@@ -279,6 +313,14 @@ export function withCages(native, props, spec) {
   const markerBaseMat = new T.MeshBasicMaterial({ color: 0x2a3440, toneMapped: false });
   // activation burst: a flat ring of light running out to the wall
   const burstGeo = new T.RingGeometry(.92, 1, 128).rotateX(-Math.PI / 2);
+  // cypher-cage-icon-v1: shared icon / label textures, made only when the drill has F cages
+  const anyUse = nodes.some((n) => n.trigger === 'use');
+  const iconTex = anyUse ? [iconTexture(false), iconTexture(true)] : null, labelTex = anyUse ? labelTexture() : null;
+  const sprite = (map, w, h) => {
+    const m = new T.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, toneMapped: false });
+    const sp = new T.Sprite(m); sp.scale.set(w, h, 1); sp.renderOrder = 20; sp.frustumCulled = false; sp.visible = false;
+    return sp;
+  };
   let time = 0, warmed = false, lastTime = 0;
   const cages = nodes.map((node) => {
     const uniforms = {
@@ -304,6 +346,12 @@ export function withCages(native, props, spec) {
     marker.frustumCulled = false; marker.visible = false; marker.renderOrder = 3; marker.name = 'cypher-cage-device:' + node.id;
     scene.add(marker);
     cage.marker = marker;
+    if (node.trigger === 'use') { // cypher-cage-icon-v1
+      cage.icon = sprite(iconTex[0], ICON_SIZE, ICON_SIZE);
+      cage.label = sprite(labelTex, LABEL_HEIGHT * 512 / 96, LABEL_HEIGHT);
+      cage.label.center.set(-.12 * ICON_SIZE / (LABEL_HEIGHT * 512 / 96) - .05, .5); // to the right of the icon
+      for (const sp of [cage.icon, cage.label]) { sp.position.set(node.position.x, cage.cy + .35, node.position.z); scene.add(sp); }
+    }
     cage.burstMat = new T.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending, side: T.DoubleSide });
     cage.burst = new T.Mesh(burstGeo, cage.burstMat);
     cage.burst.position.set(node.position.x, cage.cy + .03, node.position.z);
@@ -336,6 +384,7 @@ export function withCages(native, props, spec) {
       if (!band && t < 0) { c.on = false; c.ended = false; }
       // device: dormant (F target, ring pulses, white when aimed at) or active (steady glow, pulse on activation)
       c.marker.visible = dormant || !!band;
+      if (c.icon) { c.icon.visible = dormant; c.icon.material.map = iconTex[0]; c.label.visible = false; } // aimed one below
       if (c.marker.visible) {
         any = true;
         if (dormant) {
@@ -375,7 +424,10 @@ export function withCages(native, props, spec) {
       nowLive.push({ id: c.node.id, x: p.x, z: p.z, r, y0: band.y0, y1: band.y1 });
     }
     live = nowLive;
-    if (aimed) { aimed.ringMat.color.setHex(0xffffff); aimed.ringMat.opacity = 1; }
+    if (aimed) {
+      aimed.ringMat.color.setHex(0xffffff); aimed.ringMat.opacity = 1;
+      if (aimed.icon && aimedScore > -Infinity) { aimed.icon.material.map = iconTex[1]; aimed.label.visible = true; } // cypher-cage-icon-v1
+    }
     if (sounds.length) sound(globalThis.__aimGameAudioRef, sounds, e);
     return any;
   };
@@ -398,12 +450,13 @@ export function withCages(native, props, spec) {
     reset() {
       native?.reset?.();
       live = []; ripples.clear(); crossing.clear();
-      for (const c of cages) { c.back.visible = c.front.visible = c.marker.visible = c.burst.visible = false; c.on = c.ended = false; c.lastT = -Infinity; }
+      for (const c of cages) { c.back.visible = c.front.visible = c.marker.visible = c.burst.visible = false; if (c.icon) c.icon.visible = c.label.visible = false; c.on = c.ended = false; c.lastT = -Infinity; }
     },
     dispose() {
       native?.dispose?.();
       live = []; ripples.clear(); crossing.clear();
-      for (const c of cages) { c.back.material.dispose(); c.front.material.dispose(); c.ringMat.dispose(); c.burstMat.dispose(); }
+      for (const c of cages) { c.back.material.dispose(); c.front.material.dispose(); c.ringMat.dispose(); c.burstMat.dispose(); c.icon?.material.dispose(); c.label?.material.dispose(); }
+      for (const t of [...(iconTex || []), labelTex]) t?.dispose();
       geometry.dispose(); markerBase.dispose(); markerRing.dispose(); markerBaseMat.dispose(); burstGeo.dispose(); scene.clear();
     },
   };

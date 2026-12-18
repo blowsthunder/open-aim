@@ -556,6 +556,38 @@ const AIM_RUSH_ROOM_FILE = path.join(app.getPath("userData"), "aim-rush-room.jso
 let aimRushPicks = {};
 try { aimRushPicks = JSON.parse(fs.readFileSync(AIM_RUSH_ROOM_FILE, "utf-8")) || {}; } catch {}
 
+// cypher-sounds-v1 (18 Dec 2026, user): your own Cypher cage / trapwire sounds. Files you put yourself in
+// <profile>/AimTrainer/cypher-sounds (nothing is shipped with the game), named cage-activate, cage-cross, cage-end or
+// wire-trip, .mp3 / .ogg / .wav. app/site/local/cypher-cage-audio.mjs plays them instead of its synthesized sounds.
+//   GET /api/local/cypher-sounds          { folder, sounds: { "cage-activate": true, ... } }
+//   GET /api/local/cypher-sounds/<name>   the file
+const CYPHER_SOUND_DIR = path.join(app.getPath("userData"), "cypher-sounds");
+const CYPHER_SOUND_NAMES = ["cage-activate", "cage-cross", "cage-end", "wire-trip"];
+const CYPHER_SOUND_TYPES = { ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav" };
+const CYPHER_SOUND_MAX = 4 * 1024 * 1024;
+function cypherSoundFile(name) {
+  if (!CYPHER_SOUND_NAMES.includes(name)) return null;
+  for (const ext of Object.keys(CYPHER_SOUND_TYPES)) {
+    const file = path.join(CYPHER_SOUND_DIR, name + ext);
+    try { const st = fs.statSync(file); if (st.isFile() && st.size > 0 && st.size <= CYPHER_SOUND_MAX) return { file, type: CYPHER_SOUND_TYPES[ext] }; } catch {}
+  }
+  return null;
+}
+try {
+  fs.mkdirSync(CYPHER_SOUND_DIR, { recursive: true });
+  const readme = path.join(CYPHER_SOUND_DIR, "README.txt");
+  if (!fs.existsSync(readme)) fs.writeFileSync(readme, [
+    "Your own sounds for the Cypher cage and trapwire (Studio drills).",
+    "Put audio files here with these names (.mp3, .ogg or .wav, 4 MB at most):",
+    "  cage-activate   a cage forming",
+    "  cage-cross      an enemy walking through a cage wall",
+    "  cage-end        a cage collapsing",
+    "  wire-trip       an enemy tripping a trapwire",
+    "A missing file keeps the game's own synthesized sound. Changes apply the next time a drill is opened.",
+    "",
+  ].join("\n"));
+} catch {}
+
 function sendJson(req, res, value) {
   const body = Buffer.from(JSON.stringify(value), "utf-8");
   res.writeHead(200, { "Content-Type": "application/json", "Content-Length": body.length, "Cache-Control": "no-cache" });
@@ -795,6 +827,18 @@ async function handle(req, res) {
   if (REMOVED_SCRIPTS.has(requested)) {
     res.writeHead(200, { "Content-Type": "text/javascript", "Content-Length": 0, "Cache-Control": "no-cache" });
     res.end();
+    return;
+  }
+  if (requested === "/api/local/cypher-sounds") { // cypher-sounds-v1
+    sendJson(req, res, { folder: CYPHER_SOUND_DIR, sounds: Object.fromEntries(CYPHER_SOUND_NAMES.map((n) => [n, !!cypherSoundFile(n)])) });
+    return;
+  }
+  if (requested.startsWith("/api/local/cypher-sounds/")) {
+    const found = cypherSoundFile(requested.slice("/api/local/cypher-sounds/".length));
+    if (!found) { res.writeHead(404, { "Cache-Control": "no-cache" }); res.end(); return; }
+    const body = fs.readFileSync(found.file);
+    res.writeHead(200, { "Content-Type": found.type, "Content-Length": body.length, "Cache-Control": "no-cache" });
+    res.end(req.method === "HEAD" ? undefined : body);
     return;
   }
   if (requested === "/api/local/account") {
